@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Purdue Class Scheduler</title>
+  <meta name="description" content="Paste your myPurdue class schedule and add every section to Google Calendar instantly — with building addresses and recurring events." />
+  <meta name="theme-color" content="#1D1D1D" />
+
+  <!-- Favicon -->
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+
+  <!-- Apple touch icon (uses same SVG; Safari will render it) -->
+  <link rel="apple-touch-icon" href="favicon.svg" />
+
+  <!-- Open Graph -->
+  <meta property="og:type"        content="website" />
+  <meta property="og:title"       content="Purdue Class Scheduler" />
+  <meta property="og:description" content="Paste your myPurdue schedule and add every class to Google Calendar in seconds." />
+
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+
+<!-- ── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+      </svg>
+      Purdue Class Scheduler
+    </div>
+    <div class="auth-area">
+      <span id="auth-loading">Loading Google API…</span>
+      <button id="signin-btn" class="btn-primary hidden">Sign in with Google</button>
+      <div id="user-info" class="hidden">
+        <span id="user-display"></span>
+        <button id="signout-btn" class="btn-outline-gold">Sign out</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ── Main ───────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- Welcome -->
+  <div id="welcome" class="card">
+    <div class="welcome-icon">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+      </svg>
+    </div>
+    <h1>Purdue Classes → <span>Google Calendar</span></h1>
+    <p class="subtitle">Paste your myPurdue class schedule and we'll add every section as a recurring Google Calendar event — with the right building address in the notes.</p>
+
+    <div class="feature-grid">
+      <div class="feature-item">
+        <div class="feat-icon">📋</div>
+        <h3>Paste &amp; Parse</h3>
+        <p>Copy directly from myPurdue's schedule view</p>
+      </div>
+      <div class="feature-item">
+        <div class="feat-icon">🔁</div>
+        <h3>Recurring Events</h3>
+        <p>Correct days &amp; weeks auto-generated</p>
+      </div>
+      <div class="feature-item">
+        <div class="feat-icon">📍</div>
+        <h3>Building Addresses</h3>
+        <p>Full address in the event notes</p>
+      </div>
+      <div class="feature-item">
+        <div class="feat-icon">📅</div>
+        <h3>Direct Integration</h3>
+        <p>Added straight to your Google Calendar</p>
+      </div>
+    </div>
+
+    <button id="get-started-btn" class="btn-primary" style="font-size:1rem;padding:12px 32px;">Get Started →</button>
+  </div>
+
+  <!-- Step 1: Input -->
+  <div id="input-section" class="card hidden">
+    <div class="section-header">
+      <h2>Step 1:  Paste Your Schedule</h2>
+    </div>
+    <p class="section-desc">Copy your class schedule table from myPurdue and paste below.</p>
+
+    <div class="year-row" style="margin-bottom:16px;">
+      <label for="year-select">Semester year:</label>
+      <select id="year-select"></select>
+      <span style="font-size:.78rem;color:#9A8F82;">(used to calculate correct dates)</span>
+    </div>
+
+    <div class="paste-hint">
+      <strong>How to copy:</strong> In myPurdue, open your Class Schedule list view. Click the first row of the table, then Shift+click the last row, and press <strong>Ctrl+C</strong> (or ⌘C on Mac). Paste with Ctrl+V in the box below.
+    </div>
+    <textarea id="schedule-textarea" rows="12" placeholder="Paste schedule data here…"></textarea>
+    <div class="row-controls">
+      <button id="parse-btn" class="btn-primary">Parse Schedule →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Preview -->
+  <div id="preview-section" class="card hidden">
+    <div class="section-header">
+      <h2>Step 2:  Review Events</h2>
+    </div>
+    <p id="event-count" class="section-desc"></p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Course</th>
+            <th>Type</th>
+            <th>Days</th>
+            <th>Time</th>
+            <th>Dates</th>
+            <th>Room</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="events-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="preview-actions">
+      <button id="back-btn" class="btn-secondary">← Back</button>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+        <span id="sign-in-note" class="sign-in-note hidden"></span>
+        <button id="add-calendar-btn" class="btn-primary">Add All to Google Calendar →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step 3: Progress -->
+  <div id="progress-section" class="card hidden" style="text-align:center;padding:48px 32px;">
+    <h2 style="margin-bottom:28px;">Adding to Google Calendar…</h2>
+    <div class="progress-track">
+      <div id="progress-fill"></div>
+    </div>
+    <p id="progress-text" style="margin-top:12px;font-size:.875rem;color:var(--text-muted);">0 / 0</p>
+  </div>
+
+  <!-- Step 4: Done -->
+  <div id="done-section" class="card hidden" style="text-align:center;padding:48px 32px;">
+    <div class="done-icon">🎉</div>
+    <h2>All Done!</h2>
+    <p id="done-message" style="color:var(--text-muted);margin:12px 0 24px;"></p>
+    <div id="done-details"></div>
+    <a href="https://calendar.google.com" target="_blank" rel="noopener"
+       style="display:inline-block;margin-bottom:16px;color:var(--gold-dark);font-weight:600;font-size:.9rem;text-decoration:underline;">
+      Open Google Calendar →
+    </a><br>
+    <button id="start-over-btn" class="btn-secondary" style="margin-top:8px;">Add Another Schedule</button>
+  </div>
+
+</main>
+
+<!-- Error toast -->
+<div id="error-toast" class="hidden"></div>
+
+<!-- ── Scripts — local first, then Google APIs ────────────────────────────── -->
+<!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
+<script src="js/config.js?v=2"></script>
+<script src="js/buildings.js?v=2"></script>
+<script src="js/purdue-api.js?v=2"></script>
+<script src="js/parser.js?v=2"></script>
+<script src="js/calendar.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+<script src="https://accounts.google.com/gsi/client"></script>
+<script>appInit();</script>
+
+</body>
+</html>
