@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Purdue Class Scheduler</title>
-  <meta name="description" content="Paste your myPurdue class schedule and add every section to Google Calendar instantly — with building addresses and recurring events." />
+  <meta name="description" content="Paste your myPurdue class schedule and add every section to Google Calendar, Outlook, or Apple Calendar — recurring, with breaks skipped and building addresses." />
   <meta name="theme-color" content="#1D1D1D" />
 
   <!-- Favicon -->
@@ -16,9 +16,9 @@
   <!-- Open Graph -->
   <meta property="og:type"        content="website" />
   <meta property="og:title"       content="Purdue Class Scheduler" />
-  <meta property="og:description" content="Paste your myPurdue schedule and add every class to Google Calendar in seconds." />
+  <meta property="og:description" content="Paste your myPurdue schedule and add every class to your calendar in seconds." />
 
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
 
@@ -52,46 +52,46 @@
         <path d="M19 4h-1V2h-2v2H8V2H6v2H5C3.9 4 3 4.9 3 6v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
       </svg>
     </div>
-    <h1>Purdue Classes → <span>Google Calendar</span></h1>
-    <p class="subtitle">Paste your myPurdue class schedule and we'll add every section as a recurring Google Calendar event — with the right building address in the notes.</p>
+    <h1>Purdue Classes → <span>Your Calendar</span></h1>
+    <p class="subtitle">Paste your myPurdue class schedule and every section becomes a recurring event in Google Calendar, Outlook, or Apple Calendar — breaks skipped, building address included.</p>
 
     <div class="feature-grid">
       <div class="feature-item">
-        <div class="feat-icon">📋</div>
+<div class="feat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 2h-4.18C14.4.84 13.3 0 12 0S9.6.84 9.18 2H5c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm7 18H5V4h2v3h10V4h2v16z"/></svg></div>
         <h3>Paste &amp; Parse</h3>
-        <p>Copy directly from myPurdue's schedule view</p>
+        <p>Copy straight from myPurdue's schedule view</p>
       </div>
       <div class="feature-item">
-        <div class="feat-icon">🔁</div>
-        <h3>Recurring Events</h3>
-        <p>Correct days &amp; weeks auto-generated</p>
+<div class="feat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.930 7.930 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg></div>
+        <h3>Breaks Skipped</h3>
+        <p>Weekly repeats that skip Purdue holidays &amp; breaks</p>
       </div>
       <div class="feature-item">
-        <div class="feat-icon">📍</div>
+<div class="feat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.870-3.13-7-7-7zm0 9.5a2.5 2.5 0 0 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></div>
         <h3>Building Addresses</h3>
         <p>Full address in the event notes</p>
       </div>
       <div class="feature-item">
-        <div class="feat-icon">📅</div>
-        <h3>Direct Integration</h3>
-        <p>Added straight to your Google Calendar</p>
+<div class="feat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z"/></svg></div>
+        <h3>Any Calendar</h3>
+        <p>Google directly, or a .ics file for Outlook &amp; Apple</p>
       </div>
     </div>
 
-    <button id="get-started-btn" class="btn-primary" style="font-size:1rem;padding:12px 32px;">Get Started →</button>
+    <button id="get-started-btn" class="btn-primary btn-lg">Get Started →</button>
   </div>
 
   <!-- Step 1: Input -->
   <div id="input-section" class="card hidden">
     <div class="section-header">
-      <h2>Step 1:  Paste Your Schedule</h2>
+      <h2><span class="step-num">1</span>Paste your schedule</h2>
     </div>
     <p class="section-desc">Copy your class schedule table from myPurdue and paste below.</p>
 
     <div class="year-row" style="margin-bottom:16px;">
-      <label for="year-select">Year the semester starts:</label>
+      <label for="year-select">Year the semester starts</label>
       <select id="year-select"></select>
-      <span style="font-size:.78rem;color:#9A8F82;">(used to calculate correct dates)</span>
+      <span class="hint">used to work out the exact dates</span>
     </div>
 
     <div class="paste-hint">
@@ -106,7 +106,7 @@
   <!-- Step 2: Preview -->
   <div id="preview-section" class="card hidden">
     <div class="section-header">
-      <h2>Step 2:  Review Events</h2>
+      <h2><span class="step-num">2</span>Review your classes</h2>
     </div>
     <p id="event-count" class="section-desc"></p>
 
@@ -127,17 +127,17 @@
       </table>
     </div>
 
-    <div class="year-row" style="margin:16px 0;flex-wrap:wrap;">
-      <span>Calendar: <strong id="calendar-name"></strong></span>
-      <label for="noclass-input" style="width:100%;white-space:normal;">No-class dates skipped (breaks &amp; holidays, from Purdue's academic calendar; edit if needed):</label>
-      <input id="noclass-input" type="text" style="width:100%;" placeholder="YYYY-MM-DD, YYYY-MM-DD" />
+    <div class="term-panel">
+      <div class="term-name">Calendar <strong id="calendar-name"></strong></div>
+      <label for="noclass-input">No-class days skipped <span class="hint">breaks &amp; holidays from Purdue's academic calendar · edit if needed</span></label>
+      <input id="noclass-input" type="text" placeholder="YYYY-MM-DD, YYYY-MM-DD" spellcheck="false" />
     </div>
 
     <div class="preview-actions">
       <button id="back-btn" class="btn-secondary">← Back</button>
       <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
         <span id="sign-in-note" class="sign-in-note hidden"></span>
-        <button id="ics-btn" class="btn-secondary" title="Import into Outlook, Apple Calendar, or any calendar app">Download .ics (Outlook, Apple)</button>
+        <button id="ics-btn" class="btn-secondary" title="Import into Outlook, Apple Calendar, or any calendar app">Download .ics <span class="btn-sub">Outlook · Apple</span></button>
         <button id="add-calendar-btn" class="btn-primary">Add All to Google Calendar →</button>
       </div>
     </div>
@@ -172,13 +172,13 @@
 
 <!-- ── Scripts — local first, then Google APIs ────────────────────────────── -->
 <!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
-<script src="js/config.local.js?v=4"></script>
-<script src="js/config.js?v=4"></script>
-<script src="js/buildings.js?v=4"></script>
-<script src="js/purdue-api.js?v=4"></script>
-<script src="js/parser.js?v=4"></script>
-<script src="js/calendar.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/config.local.js?v=5"></script>
+<script src="js/config.js?v=5"></script>
+<script src="js/buildings.js?v=5"></script>
+<script src="js/purdue-api.js?v=5"></script>
+<script src="js/parser.js?v=5"></script>
+<script src="js/calendar.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>appInit();</script>
 

@@ -165,7 +165,7 @@ function _renderPreview(events, skipped) {
 
   const rows = events.map((ev, i) => {
     const type   = TYPE_NAMES[ev.type] || ev.type || '—';
-    const days   = ev.days.map(d => DAY_LABEL[d] || d).join(', ');
+    const days   = ev.days.map(d => `<span class="day-pill" title="${DAY_LABEL[d] || d}">${(DAY_LABEL[d] || d).slice(0, 2)}</span>`).join('');
     const time   = `${_to12(ev.startTime)} – ${_to12(ev.endTime)}`;
     const dates  = `${ev.dateRange.startMonth}/${ev.dateRange.startDay} – ${ev.dateRange.endMonth}/${ev.dateRange.endDay}`;
     const code     = ev.room?.split(' ')[0]?.toUpperCase() || '';
@@ -184,7 +184,7 @@ function _renderPreview(events, skipped) {
     return `<tr>
       <td><strong>${ev.subject} ${ev.course}</strong></td>
       <td>${type}</td>
-      <td>${days}</td>
+      <td class="nowrap">${days}</td>
       <td class="nowrap">${time}</td>
       <td class="nowrap">${dates}/${ev.year}</td>
       <td>${roomHTML}</td>
