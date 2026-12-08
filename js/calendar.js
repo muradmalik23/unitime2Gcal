@@ -3,23 +3,64 @@
 const CALENDAR_SCOPE   = 'https://www.googleapis.com/auth/calendar';
 const CALENDAR_LIST_URL = 'https://www.googleapis.com/calendar/v3/users/me/calendarList';
 const CALENDARS_URL     = 'https://www.googleapis.com/calendar/v3/calendars';
-const CALENDAR_NAME     = 'Purdue Fall 2026';
 const PURDUE_TZ        = 'America/Indiana/Indianapolis';
 
-// No-class dates for Fall 2026 (Purdue Registrar academic calendar).
-// ponytail: single semester hardcoded — add next semester's dates here when it rolls over.
-const PURDUE_HOLIDAYS = [
-  '2026-09-07', // Labor Day
-  '2026-10-12', '2026-10-13', // Fall Break
-  '2026-11-25', '2026-11-26', '2026-11-27', '2026-11-28', // Thanksgiving Break
-];
+// ── Term + no-class dates ────────────────────────────────────────────────────
+// Start/end Date objects for an event; a range like 12/14 - 01/08 rolls into year+1.
+function eventDates(ev) {
+  const r = ev.dateRange;
+  const endYear = r.endMonth < r.startMonth ? ev.year + 1 : ev.year;
+  return {
+    start: new Date(ev.year, r.startMonth - 1, r.startDay),
+    end:   new Date(endYear, r.endMonth - 1, r.endDay),
+  };
+}
 
-let _calendarId = null;
+// "Purdue Spring 2027" etc., from the earliest class start.
+function termName(termStart) {
+  const m = termStart.getMonth();
+  const season = m <= 3 ? 'Spring' : m <= 6 ? 'Summer' : m <= 10 ? 'Fall' : 'Winter';
+  return `Purdue ${season} ${termStart.getFullYear()}`;
+}
 
-// Finds the "Purdue Fall 2026" calendar, creating it if it doesn't exist yet.
-// Cached in-memory so it's only looked up once per session.
-async function _resolveCalendarId(accessToken) {
-  if (_calendarId) return _calendarId;
+// Purdue no-class dates (YYYY-MM-DD) for the years a term touches, following the
+// Registrar's pattern: fall break = Mon/Tue of week 8, spring break = Mon–Sat of
+// week 10 (weeks counted from termStart), Thanksgiving Wed–Sat, MLK, Memorial,
+// July 4 (observed), Labor Day, and the Dec 24 – Jan 1 closure. Juneteenth is a
+// class day at Purdue. Matches the published calendars 2024-25 → 2028-29
+// (see test/calendar.test.js); the preview lets the user edit the list for oddities.
+function purdueNoClassDates(termStart, termEnd) {
+  const out = [];
+  const add = (d, n = 1) => { for (let i = 0; i < n; i++) out.push(_ymd(_addDays(d, i))); };
+  const nth = (y, mon, dow, n) => {           // n-th weekday of month; n = -1 → last
+    if (n > 0) { const d = new Date(y, mon, 1); return _addDays(d, (dow - d.getDay() + 7) % 7 + 7 * (n - 1)); }
+    const d = new Date(y, mon + 1, 0); return _addDays(d, -((d.getDay() - dow + 7) % 7));
+  };
+  const monday = _addDays(termStart, -((termStart.getDay() + 6) % 7));
+
+  for (let y = termStart.getFullYear() - 1; y <= termEnd.getFullYear(); y++) {
+    add(nth(y, 0, 1, 3));                               // MLK Day
+    add(nth(y, 4, 1, -1));                              // Memorial Day
+    const j4 = new Date(y, 6, 4);                       // Independence Day (observed)
+    add(_addDays(j4, j4.getDay() === 6 ? -1 : j4.getDay() === 0 ? 1 : 0));
+    add(nth(y, 8, 1, 1));                               // Labor Day
+    add(_addDays(nth(y, 10, 4, 4), -1), 4);             // Thanksgiving Wed–Sat
+    add(new Date(y, 11, 24), 9);                        // Dec 24 – Jan 1
+  }
+  if (termStart.getMonth() === 0) add(_addDays(monday, 63), 6); // Spring break
+  if (termStart.getMonth() === 7) add(_addDays(monday, 49), 2); // Fall break
+  return [...new Set(out)].sort();
+}
+
+function _addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function _ymd(d) { return _localDT(d, '00:00').slice(0, 10); }
+
+const _calendarIds = {};
+
+// Finds the calendar named `name` (e.g. "Purdue Spring 2027"), creating it if
+// needed. Cached per name for the session.
+async function _resolveCalendarId(accessToken, name) {
+  if (_calendarIds[name]) return _calendarIds[name];
 
   const headers = { 'Authorization': 'Bearer ' + accessToken };
 
@@ -27,37 +68,33 @@ async function _resolveCalendarId(accessToken) {
   const listData = await listResp.json();
   if (!listResp.ok) throw { result: listData };
 
-  const existing = listData.items?.find(c => c.summary === CALENDAR_NAME);
-  if (existing) {
-    _calendarId = existing.id;
-    return _calendarId;
-  }
+  const existing = listData.items?.find(c => c.summary === name);
+  if (existing) return (_calendarIds[name] = existing.id);
 
   const createResp = await fetch(CALENDARS_URL, {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ summary: CALENDAR_NAME, timeZone: PURDUE_TZ }),
+    body: JSON.stringify({ summary: name, timeZone: PURDUE_TZ }),
   });
   const createData = await createResp.json();
   if (!createResp.ok) throw { result: createData };
 
-  _calendarId = createData.id;
-  return _calendarId;
+  return (_calendarIds[name] = createData.id);
 }
 
-async function calendarCreateEvent(ev, accessToken) {
+// Builds the Calendar API event body. noClassDates: ['YYYY-MM-DD', ...].
+async function buildEventResource(ev, noClassDates) {
   const typeName = TYPE_NAMES[ev.type] || ev.type || '';
   const title = [ev.subject, ev.course, typeName ? `– ${typeName}` : '']
     .filter(Boolean).join(' ');
 
-  const startDate = new Date(ev.year, ev.dateRange.startMonth - 1, ev.dateRange.startDay);
-  const endDate   = new Date(ev.year, ev.dateRange.endMonth   - 1, ev.dateRange.endDay);
+  const { start: startDate, end: endDate } = eventDates(ev);
   const first     = _firstOccurrence(startDate, ev.days);
 
   const dtStart = _localDT(first, ev.startTime);
   const dtEnd   = _localDT(first, ev.endTime);
   const rrule   = _rrule(endDate, ev.days);
-  const exdate  = _holidayExdates(startDate, endDate, ev.days, ev.startTime);
+  const exdate  = _holidayExdates(noClassDates, startDate, endDate, ev.days, ev.startTime);
 
   const code     = ev.room ? ev.room.split(' ')[0].toUpperCase() : '';
   const roomNum  = ev.room ? ev.room.split(' ').slice(1).join(' ') : '';
@@ -83,7 +120,7 @@ async function calendarCreateEvent(ev, accessToken) {
     ? (building.address ? `${building.name}, ${building.address}` : `${building.name}, Purdue University, West Lafayette, IN 47907`)
     : (ev.room || '');
 
-  const resource = {
+  return {
     summary:     title,
     location,
     description: description.trim(),
@@ -91,8 +128,11 @@ async function calendarCreateEvent(ev, accessToken) {
     end:         { dateTime: dtEnd,   timeZone: PURDUE_TZ },
     recurrence:  exdate ? [rrule, exdate] : [rrule],
   };
+}
 
-  const calendarId = await _resolveCalendarId(accessToken);
+async function calendarCreateEvent(ev, accessToken, calendarName, noClassDates) {
+  const resource   = await buildEventResource(ev, noClassDates);
+  const calendarId = await _resolveCalendarId(accessToken, calendarName);
   const eventsUrl   = `${CALENDARS_URL}/${encodeURIComponent(calendarId)}/events`;
 
   const resp = await fetch(eventsUrl, {
@@ -118,20 +158,20 @@ function _firstOccurrence(startDate, days) {
   return new Date(startDate);
 }
 
+// UNTIL is UTC: 05:59Z the next day = end of the last day in Indiana time
+// (a bare T235959Z would drop evening classes on the last day).
 function _rrule(endDate, days) {
   const byday = days.map(d => DAY_TO_RRULE[d]).join(',');
-  const y = endDate.getFullYear();
-  const m = String(endDate.getMonth() + 1).padStart(2, '0');
-  const d = String(endDate.getDate()).padStart(2, '0');
-  return `RRULE:FREQ=WEEKLY;UNTIL=${y}${m}${d}T235959Z;BYDAY=${byday}`;
+  const until = _ymd(_addDays(endDate, 1)).replace(/-/g, '');
+  return `RRULE:FREQ=WEEKLY;UNTIL=${until}T055959Z;BYDAY=${byday}`;
 }
 
-// Excludes any PURDUE_HOLIDAYS date that both falls in [startDate, endDate]
+// Excludes any no-class date that both falls in [startDate, endDate]
 // and lands on a day this event meets. Returns an EXDATE recurrence line, or
 // '' if none apply.
-function _holidayExdates(startDate, endDate, days, time) {
+function _holidayExdates(noClassDates, startDate, endDate, days, time) {
   const targets = days.map(d => DAY_TO_JS[d]);
-  const dates = PURDUE_HOLIDAYS
+  const dates = noClassDates
     .map(s => new Date(s + 'T00:00:00'))
     .filter(d => d >= startDate && d <= endDate && targets.includes(d.getDay()))
     .map(d => _localDT(d, time).replace(/[-:]/g, ''));
