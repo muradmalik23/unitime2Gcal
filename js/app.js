@@ -2,10 +2,13 @@
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let parsedEvents  = [];
+const excluded    = new Set();     // keys of classes the user clicked off (survive re-parse)
 // From November on, people are pasting next spring's schedule.
 let currentYear   = new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0);
 let clientId      = window.CLIENT_ID;
 let calendarName  = '';
+let termStart     = null;
+let termEnd       = null;
 let tokenClient   = null;
 let _pendingAdd   = false;
 let _accessToken  = null;
@@ -15,36 +18,43 @@ const $       = id => document.getElementById(id);
 const show    = id => $(id).classList.remove('hidden');
 const hide    = id => $(id).classList.add('hidden');
 const setHTML = (id, html) => { $(id).innerHTML = html; };
+const esc     = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function showSection(id) {
-  ['welcome', 'input-section', 'preview-section', 'progress-section', 'done-section']
-    .forEach(s => (s === id ? show(s) : hide(s)));
-}
+const _key    = ev => `${ev.subject}|${ev.course}|${ev.crn}|${ev.days.join('')}|${ev.startTime}`;
+const _active = () => parsedEvents.filter(ev => !excluded.has(_key(ev)));
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 // Called by index.html after all scripts have loaded
 async function appInit() {
   _buildYearOptions();
+  _renderWeek();
+  _renderStrip();
 
-  // Button wiring (before the Client ID check: .ics download works without Google)
-  $('get-started-btn').addEventListener('click', _handleGetStarted);
-  $('parse-btn').addEventListener('click', _handlePaste);
-  $('back-btn').addEventListener('click', () => showSection('input-section'));
+  // Wiring first: the .ics download works without Google.
+  let t;
+  $('schedule-textarea').addEventListener('input', () => { clearTimeout(t); t = setTimeout(_runParse, 150); });
+  $('year-select').addEventListener('change', e => { currentYear = parseInt(e.target.value); _runParse(); });
+  $('noclass-input').addEventListener('input', _renderStrip);
   $('add-calendar-btn').addEventListener('click', _handleAddAll);
   $('ics-btn').addEventListener('click', _handleDownloadICS);
-  $('start-over-btn').addEventListener('click', _handleStartOver);
   $('signin-btn').addEventListener('click', _requestAuth);
   $('signout-btn').addEventListener('click', _handleSignOut);
-  $('year-select').addEventListener('change', e => { currentYear = parseInt(e.target.value); });
+  $('week-body').addEventListener('click', e => {
+    const b = e.target.closest('.block');
+    if (!b) return;
+    excluded.has(b.dataset.key) ? excluded.delete(b.dataset.key) : excluded.add(b.dataset.key);
+    _renderWeek(false);
+    _updateSummary();
+  });
 
   // Ensure CLIENT_ID is configured. Without it, only the .ics download is offered.
   if (!_hasClientId()) await _loadEnvClientId();
   clientId = window.CLIENT_ID;
   if (!_hasClientId()) {
-    _showError('Google OAuth Client ID not configured, so only the .ics download is available. Set GOOGLE_CLIENT_ID in `.env` (see README).');
     hide('auth-loading');
     hide('signin-btn');
     hide('add-calendar-btn');
+    $('dest-note').textContent = 'Google Calendar is off: no Client ID is set (see README). The .ics download still works.';
     return;
   }
 
@@ -70,7 +80,7 @@ async function _loadEnvClientId() {
 function _initGoogleAPIs() {
   try {
     if (typeof google === 'undefined' || typeof google.accounts === 'undefined') {
-      _showError('Google library failed to load. Please check your internet connection and refresh.');
+      _showError('Google sign-in did not load. Check your internet connection and refresh.');
       return;
     }
     hide('auth-loading');
@@ -87,26 +97,21 @@ function _setupTokenClient() {
     scope: CALENDAR_SCOPE,
     callback: resp => {
       if (resp.error) {
-        _showError('Google sign-in failed: ' + resp.error + '. Double-check your Client ID and authorized origins.');
+        _showError('Google sign-in failed: ' + resp.error + '. Check the Client ID and its authorized origins.');
         return;
       }
       _accessToken = resp.access_token;
       hide('signin-btn');
       show('user-info');
-      $('user-display').textContent = 'Connected to Google Calendar';
+      $('user-display').textContent = 'Signed in to Google';
       if (_pendingAdd) { _pendingAdd = false; _handleAddAll(); }
     },
   });
 }
 
-// ── Setup ─────────────────────────────────────────────────────────────────────
-function _handleGetStarted() {
-  showSection('input-section');
-}
-
 // ── Auth ──────────────────────────────────────────────────────────────────────
 function _requestAuth() {
-  if (!tokenClient) { _showError('Google API not ready yet. Wait a moment and try again.'); return; }
+  if (!tokenClient) { _showError('Google sign-in is still loading. Try again in a moment.'); return; }
   tokenClient.requestAccessToken({ prompt: _accessToken ? '' : 'consent' });
 }
 
@@ -123,84 +128,165 @@ function _isSignedIn() {
   return _accessToken !== null;
 }
 
-// ── Parse ─────────────────────────────────────────────────────────────────────
-function _handlePaste() {
+// ── Parse (live, as you paste) ───────────────────────────────────────────────
+function _runParse() {
   const text = $('schedule-textarea').value.trim();
-  if (!text) { _showError('Please paste your schedule data first.'); return; }
-  _runParse(text);
-}
+  const status = $('parse-status');
+  status.classList.remove('warn');
+  hide('result');
 
-function _runParse(text) {
-  currentYear = parseInt($('year-select').value);
-  const { events, skipped } = parseScheduleText(text, currentYear);
-  if (!events.length) {
-    _showError('No valid class rows found. Try copying again including the header row.');
-    return;
-  }
+  const { events, skipped } = text ? parseScheduleText(text, currentYear) : { events: [], skipped: 0 };
   parsedEvents = events;
+
+  if (!text) {
+    status.textContent = 'Your week fills in as soon as you paste.';
+  } else if (!events.length) {
+    status.textContent = 'No classes found. Copy the whole table again, including the header row.';
+    status.classList.add('warn');
+  } else {
+    status.textContent = `${_plural(events.length, 'class section')} found` +
+      (skipped ? `. ${_plural(skipped, 'row')} without a time or date left out.` : '.');
+  }
+
   _setTerm(events);
-  _renderPreview(events, skipped);
-  showSection('preview-section');
-  prefetchBuildings(events, () => _renderPreview(parsedEvents, 0));
+  _renderWeek(true);
+  _renderStrip();
+  _updateSummary();
+  if (events.length) prefetchBuildings(events, () => _renderWeek(false));
 }
 
 // Names the calendar after the term and pre-fills its no-class dates.
 function _setTerm(events) {
+  if (!events.length) {
+    calendarName = ''; termStart = termEnd = null;
+    $('noclass-input').value = '';
+    return;
+  }
   const ranges = events.map(eventDates);
-  const start  = new Date(Math.min(...ranges.map(r => r.start)));
-  const end    = new Date(Math.max(...ranges.map(r => r.end)));
-  calendarName = termName(start);
-  const s = _ymd(start), e = _ymd(end);
-  $('calendar-name').textContent = calendarName;
-  $('noclass-input').value = purdueNoClassDates(start, end).filter(d => d >= s && d <= e).join(', ');
+  termStart    = new Date(Math.min(...ranges.map(r => r.start)));
+  termEnd      = new Date(Math.max(...ranges.map(r => r.end)));
+  calendarName = termName(termStart);
+  const s = _ymd(termStart), e = _ymd(termEnd);
+  $('noclass-input').value = purdueNoClassDates(termStart, termEnd).filter(d => d >= s && d <= e).join(', ');
 }
 
-// ── Preview ───────────────────────────────────────────────────────────────────
+function _updateSummary() {
+  const n = _active().length;
+  $('tb-term').textContent  = calendarName ? calendarName.replace(/^Purdue /, '') : 'Not read yet';
+  $('tb-count').textContent = parsedEvents.length && n !== parsedEvents.length
+    ? `${n} of ${parsedEvents.length}` : String(n);
+  $('tb-start').textContent = termStart
+    ? termStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'None';
+  if (calendarName) $('dest-note').textContent = `Classes go into a new calendar called "${calendarName}".`;
+  $('add-calendar-btn').disabled = !n;
+  $('ics-btn').disabled = !n;
+}
+
+// ── The week grid ─────────────────────────────────────────────────────────────
 const DAY_LABEL = { M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu', F: 'Fri', S: 'Sat', U: 'Sun' };
+const DAY_ORDER = ['M', 'T', 'W', 'R', 'F', 'S', 'U'];
+const _mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
-function _renderPreview(events, skipped) {
-  $('event-count').textContent =
-    `${events.length} class section${events.length !== 1 ? 's' : ''} ready to add` +
-    (skipped ? ` · ${skipped} row${skipped > 1 ? 's' : ''} skipped (missing time/date)` : '');
+function _renderWeek(animate) {
+  const evs  = parsedEvents;
+  const days = DAY_ORDER.filter(d => 'MTWRF'.includes(d) || evs.some(ev => ev.days.includes(d)));
+  const from = evs.length ? Math.min(8, Math.floor(Math.min(...evs.map(ev => _mins(ev.startTime))) / 60)) : 8;
+  const to   = evs.length ? Math.max(17, Math.ceil(Math.max(...evs.map(ev => _mins(ev.endTime))) / 60)) : 17;
+  const span = (to - from) * 60;
 
-  const rows = events.map((ev, i) => {
-    const type   = TYPE_NAMES[ev.type] || ev.type || '—';
-    const days   = ev.days.map(d => `<span class="day-pill" title="${DAY_LABEL[d] || d}">${(DAY_LABEL[d] || d).slice(0, 2)}</span>`).join('');
-    const time   = `${_to12(ev.startTime)} – ${_to12(ev.endTime)}`;
-    const dates  = `${ev.dateRange.startMonth}/${ev.dateRange.startDay} – ${ev.dateRange.endMonth}/${ev.dateRange.endDay}`;
-    const code     = ev.room?.split(' ')[0]?.toUpperCase() || '';
-    const bld      = cachedBuilding(code);
-    const hasAddr  = !!(bld?.address);
-    const hasName  = !!bld;
-    const checkMark = hasAddr
-      ? ' <span class="addr-check" title="Building address found">✓</span>'
-      : hasName
-        ? ' <span class="addr-check" title="Building name found via Purdue.io" style="opacity:.6">✓</span>'
-        : '';
-    const roomHTML = ev.room
-      ? `${ev.room}${checkMark}`
-      : '<em style="color:#999">TBA</em>';
+  const week = $('week');
+  week.style.setProperty('--days', days.length);
+  week.style.setProperty('--hours', to - from);
+  week.classList.toggle('drawn', !!animate && evs.length > 0);
+  $('week-empty').classList.toggle('hidden', evs.length > 0);
 
-    return `<tr>
-      <td><strong>${ev.subject} ${ev.course}</strong></td>
-      <td>${type}</td>
-      <td class="nowrap">${days}</td>
-      <td class="nowrap">${time}</td>
-      <td class="nowrap">${dates}/${ev.year}</td>
-      <td>${roomHTML}</td>
-      <td><button class="remove-btn" data-idx="${i}" title="Remove">✕</button></td>
-    </tr>`;
-  }).join('');
+  setHTML('week-head', '<div></div>' + days.map(d => `<div>${DAY_LABEL[d]}</div>`).join(''));
 
-  setHTML('events-tbody', rows);
+  const hours = [];
+  for (let h = from; h < to; h++) {
+    hours.push(`<span style="top:${((h - from) / (to - from)) * 100}%">${_to12(`${h}:00`).replace(':00', '')}</span>`);
+  }
 
-  document.querySelectorAll('.remove-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      parsedEvents.splice(parseInt(btn.dataset.idx), 1);
-      _renderPreview(parsedEvents, 0);
-    });
+  let order = 0;
+  const cols = days.map(d => {
+    // Side-by-side lanes when two sections overlap on the same day.
+    const todays = evs.filter(ev => ev.days.includes(d)).sort((a, b) => _mins(a.startTime) - _mins(b.startTime));
+    // Lanes are counted per cluster of overlapping sections, so one clash
+    // doesn't narrow every class that day.
+    const placed = [];
+    let laneEnds = [], cluster = [], clusterEnd = -1;
+    const flush = () => { cluster.forEach(p => { p.lanes = laneEnds.length; }); laneEnds = []; cluster = []; };
+    for (const ev of todays) {
+      if (_mins(ev.startTime) >= clusterEnd) flush();
+      let lane = laneEnds.findIndex(end => end <= _mins(ev.startTime));
+      if (lane < 0) lane = laneEnds.length;
+      laneEnds[lane] = _mins(ev.endTime);
+      clusterEnd = Math.max(clusterEnd, _mins(ev.endTime));
+      const p = { ev, lane, lanes: 1 };
+      cluster.push(p); placed.push(p);
+    }
+    flush();
+
+    const blocks = placed.map(({ ev, lane, lanes }) => {
+      const key   = _key(ev);
+      const off   = excluded.has(key);
+      const top   = ((_mins(ev.startTime) - from * 60) / span) * 100;
+      const h     = ((_mins(ev.endTime) - _mins(ev.startTime)) / span) * 100;
+      const type  = TYPE_NAMES[ev.type] || ev.type || '';
+      const time  = `${_to12(ev.startTime)}–${_to12(ev.endTime)}`;
+      const short = `${_to12(ev.startTime).slice(0, -3)}–${_to12(ev.endTime).slice(0, -3)}`; // hour gutter carries AM/PM
+      const bld   = cachedBuilding(ev.room?.split(' ')[0]);
+      const label = `${ev.subject} ${ev.course} ${type}, ${DAY_LABEL[d]} ${time}${ev.room ? ', ' + ev.room : ''}. ` +
+                    (off ? 'Left out. Click to add it back.' : 'Click to leave it out.');
+      return `<button type="button" class="block" data-key="${esc(key)}" aria-pressed="${off}"
+        title="${esc(label + (bld ? '\n' + bld.name : ''))}" aria-label="${esc(label)}"
+        style="top:${top}%;height:${h}%;left:${(lane / lanes) * 100}%;width:calc(${100 / lanes}% - 6px);--i:${order++}">
+        <b>${esc(ev.subject)} ${esc(ev.course)}</b>
+        <span>${esc(type)}</span>
+        <span>${esc(short)}</span>
+        <span>${esc(ev.room || 'Room TBA')}</span>
+      </button>`;
+    }).join('');
+    return `<div class="day">${blocks}</div>`;
   });
+
+  setHTML('week-body', `<div class="hours">${hours.join('')}</div>` + cols.join(''));
 }
+
+// ── Term strip: one box per week, shaded where a weekday has no class ──────
+function _renderStrip() {
+  const strip = $('strip');
+  if (!termStart) {
+    strip.classList.add('empty');
+    strip.style.setProperty('--weeks', 16);
+    strip.innerHTML = Array.from({ length: 16 }, (_, i) => `<div class="wk"><span class="days">${'<i></i>'.repeat(5)}</span>${i + 1}</div>`).join('');
+    $('strip-caption').textContent = 'Each box is one week of the term, split into Mon–Fri. Striped days are breaks or holidays.';
+    return;
+  }
+  strip.classList.remove('empty');
+  const off    = new Set(_noClassDates());
+  const monday = _addDays(termStart, -((termStart.getDay() + 6) % 7));
+  const weeks  = Math.ceil((termEnd - monday + 864e5) / (7 * 864e5));
+  strip.style.setProperty('--weeks', weeks);
+
+  const cells = [];
+  let breakWeeks = 0;
+  for (let w = 0; w < weeks; w++) {
+    const week = [0, 1, 2, 3, 4].map(i => _ymd(_addDays(monday, w * 7 + i)));
+    const days = week.filter(d => off.has(d));
+    if (days.length) breakWeeks++;
+    const label = `Week ${w + 1}, starting ${_fmt(_addDays(monday, w * 7))}` +
+      (days.length ? `. No class: ${days.map(d => new Date(d + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })).join(', ')}` : '');
+    cells.push(`<div class="wk${days.length ? ' off' : ''}" title="${esc(label)}" aria-label="${esc(label)}"><span class="days">${week.map(d => `<i${off.has(d) ? ' class="x"' : ''}></i>`).join('')}</span>${w + 1}</div>`);
+  }
+  strip.innerHTML = cells.join('');
+  $('strip-caption').textContent =
+    `${_plural(weeks, 'week')}, ${_fmt(termStart)} to ${_fmt(termEnd)}. ` +
+    (breakWeeks ? `Striped days are breaks or holidays; the exact dates are in step 3.` : 'No breaks fall in this term.');
+}
+
+const _fmt    = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const _plural = (n, w) => `${n} ${w}${n === 1 ? '' : (w.endsWith('s') ? 'es' : 's')}`;
 
 function _to12(t) {
   if (!t) return '';
@@ -213,25 +299,29 @@ async function _handleAddAll() {
   if (!_isSignedIn()) {
     _pendingAdd = true;
     _requestAuth();
-    $('sign-in-note').textContent = 'Signing in… events will be added automatically once authorized.';
+    $('sign-in-note').textContent = 'Sign in with Google in the pop-up. Your classes are added as soon as you allow access.';
     show('sign-in-note');
     return;
   }
   hide('sign-in-note');
-  showSection('progress-section');
   await _addEvents();
 }
 
 async function _addEvents() {
-  const total = parsedEvents.length;
+  const list = _active();
+  const total = list.length;
   let success = 0, failed = 0;
   const failLog = [];
   const noClass = _noClassDates();
 
-  for (let i = 0; i < parsedEvents.length; i++) {
-    const ev = parsedEvents[i];
+  hide('result');
+  show('progress');
+  $('add-calendar-btn').disabled = $('ics-btn').disabled = true;
+
+  for (let i = 0; i < list.length; i++) {
+    const ev = list[i];
     const label = `${ev.subject} ${ev.course}${ev.type ? ' (' + ev.type + ')' : ''}`;
-    _updateProgress(i, total, `Adding: ${label}…`);
+    _updateProgress(i, total, `Adding ${label}`);
 
     try {
       await calendarCreateEvent(ev, _accessToken, calendarName, noClass);
@@ -242,41 +332,36 @@ async function _addEvents() {
       failLog.push({ label, msg });
     }
 
-    if (i < parsedEvents.length - 1) await _sleep(250);
+    if (i < list.length - 1) await _sleep(250);
   }
 
-  _updateProgress(total, total, 'Complete');
+  hide('progress');
+  _updateSummary();
   _showDone(success, failed, failLog);
 }
 
 function _updateProgress(done, total, status) {
   const pct = total ? Math.round((done / total) * 100) : 0;
   $('progress-fill').style.width = pct + '%';
-  $('progress-text').textContent = `${done} / ${total} — ${status}`;
+  $('progress-text').textContent = `${done} of ${total}. ${status}`;
 }
 
 function _showDone(success, failed, failLog) {
-  showSection('done-section');
+  show('result');
+  show('open-gcal');
   $('done-message').textContent =
-    `${success} event${success !== 1 ? 's' : ''} added to your "${calendarName}" Google Calendar` +
-    (failed ? `, ${failed} failed.` : '.');
+    `Added ${_plural(success, 'class')} to "${calendarName}" in Google Calendar` +
+    (failed ? `. ${failed} could not be added.` : '.');
 
   if (failLog.length) {
-    const items = failLog.map(f => `<li><strong>${f.label}</strong>: ${f.msg}</li>`).join('');
-    setHTML('done-details', `<p>Errors:</p><ul>${items}</ul>`);
+    const items = failLog.map(f => `<li><strong>${esc(f.label)}</strong>: ${esc(f.msg)}</li>`).join('');
+    setHTML('done-details', `<ul>${items}</ul>`);
   } else {
     setHTML('done-details', '');
   }
 }
 
 // ── Misc ──────────────────────────────────────────────────────────────────────
-function _handleStartOver() {
-  parsedEvents = [];
-  $('schedule-textarea').value = '';
-  setHTML('done-details', '');
-  showSection('input-section');
-}
-
 function _showError(msg) {
   const el = $('error-toast');
   el.textContent = msg;
@@ -288,13 +373,17 @@ function _showError(msg) {
 // Builds one .ics file for Outlook, Apple Calendar, etc. and downloads it.
 async function _handleDownloadICS() {
   const noClass = _noClassDates();
-  const resources = await Promise.all(parsedEvents.map(ev => buildEventResource(ev, noClass)));
+  const resources = await Promise.all(_active().map(ev => buildEventResource(ev, noClass)));
   const blob = new Blob([buildICS(resources, calendarName)], { type: 'text/calendar' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = calendarName.replace(/\s+/g, '-') + '.ics';
   a.click();
   URL.revokeObjectURL(a.href);
+  show('result');
+  hide('open-gcal');
+  $('done-message').textContent = `Downloaded ${a.download} with ${_plural(resources.length, 'class')}. Import it into Outlook or Apple Calendar as a new calendar.`;
+  setHTML('done-details', '');
 }
 
 function _noClassDates() {
