@@ -89,7 +89,7 @@
     <p class="section-desc">Copy your class schedule table from myPurdue and paste below.</p>
 
     <div class="year-row" style="margin-bottom:16px;">
-      <label for="year-select">Semester year:</label>
+      <label for="year-select">Year the semester starts:</label>
       <select id="year-select"></select>
       <span style="font-size:.78rem;color:#9A8F82;">(used to calculate correct dates)</span>
     </div>
@@ -125,6 +125,12 @@
         </thead>
         <tbody id="events-tbody"></tbody>
       </table>
+    </div>
+
+    <div class="year-row" style="margin:16px 0;flex-wrap:wrap;">
+      <span>Calendar: <strong id="calendar-name"></strong></span>
+      <label for="noclass-input" style="width:100%;white-space:normal;">No-class dates skipped (breaks &amp; holidays, from Purdue's academic calendar; edit if needed):</label>
+      <input id="noclass-input" type="text" style="width:100%;" placeholder="YYYY-MM-DD, YYYY-MM-DD" />
     </div>
 
     <div class="preview-actions">
@@ -165,12 +171,13 @@
 
 <!-- ── Scripts — local first, then Google APIs ────────────────────────────── -->
 <!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
-<script src="js/config.js?v=2"></script>
-<script src="js/buildings.js?v=2"></script>
-<script src="js/purdue-api.js?v=2"></script>
-<script src="js/parser.js?v=2"></script>
-<script src="js/calendar.js?v=2"></script>
-<script src="js/app.js?v=2"></script>
+<script src="js/config.local.js?v=3"></script>
+<script src="js/config.js?v=3"></script>
+<script src="js/buildings.js?v=3"></script>
+<script src="js/purdue-api.js?v=3"></script>
+<script src="js/parser.js?v=3"></script>
+<script src="js/calendar.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>appInit();</script>
 

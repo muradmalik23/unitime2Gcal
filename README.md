@@ -26,7 +26,15 @@ Google Cloud Console — quick steps
 
 	- `http://localhost:8080`
 
-5. Copy the **Client ID** and put it in `js/config.js`. There is a placeholder in `js/config.js`, so just replace it with your Client ID.
+5. Copy the **Client ID** into a `.env` file (gitignored; see `.env.example`):
+
+```
+GOOGLE_CLIENT_ID=740885833983-xxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com
+```
+
+   The app reads it at startup from the local server. `js/config.local.js` (`window.CLIENT_ID = '...'`) or editing `js/config.js` also work, and win over `.env`. Keep only non-secret values in this `.env`: the local server serves it to the browser.
+
+Breaks and holidays are computed for any Fall/Spring/Summer term (checked against the Registrar's published calendars by `node test/calendar.test.js`) and can be edited on the review screen before adding.
 
 Example `js/config.js` (local edit):
 

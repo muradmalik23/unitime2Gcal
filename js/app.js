@@ -2,8 +2,10 @@
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let parsedEvents  = [];
-let currentYear   = new Date().getFullYear();
-let clientId      = CLIENT_ID;
+// From November on, people are pasting next spring's schedule.
+let currentYear   = new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0);
+let clientId      = window.CLIENT_ID;
+let calendarName  = '';
 let tokenClient   = null;
 let _pendingAdd   = false;
 let _accessToken  = null;
@@ -21,12 +23,14 @@ function showSection(id) {
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 // Called by index.html after all scripts have loaded
-function appInit() {
+async function appInit() {
   _buildYearOptions();
 
   // Ensure CLIENT_ID is configured. Show a clear error if the placeholder remains.
-  if (!window.CLIENT_ID || String(window.CLIENT_ID).includes('REPLACE')) {
-    _showError('Google OAuth Client ID not configured. Copy `js/config.sample.js` to `js/config.local.js` and set `CLIENT_ID`.');
+  if (!_hasClientId()) await _loadEnvClientId();
+  clientId = window.CLIENT_ID;
+  if (!_hasClientId()) {
+    _showError('Google OAuth Client ID not configured. Set GOOGLE_CLIENT_ID in `.env` (see README).');
     hide('auth-loading');
     hide('signin-btn');
     return;
@@ -43,6 +47,22 @@ function appInit() {
   $('year-select').addEventListener('change', e => { currentYear = parseInt(e.target.value); });
 
   setTimeout(_initGoogleAPIs, 0);
+}
+
+function _hasClientId() {
+  return window.CLIENT_ID && !String(window.CLIENT_ID).includes('REPLACE');
+}
+
+// Reads GOOGLE_CLIENT_ID (or CLIENT_ID) from .env next to index.html. Only works
+// when a local dev server serves the file (python -m http.server does).
+// ponytail: plain fetch, no build step; a hosted deploy should use config.js instead.
+async function _loadEnvClientId() {
+  try {
+    const resp = await fetch('.env', { cache: 'no-store' });
+    if (!resp.ok) return;
+    const m = (await resp.text()).match(/^\s*(?:GOOGLE_)?CLIENT_ID\s*=\s*["']?([^"'\s#]+)/m);
+    if (m) window.CLIENT_ID = m[1];
+  } catch { /* no .env: fall through to the not-configured message */ }
 }
 
 function _initGoogleAPIs() {
@@ -116,9 +136,21 @@ function _runParse(text) {
     return;
   }
   parsedEvents = events;
+  _setTerm(events);
   _renderPreview(events, skipped);
   showSection('preview-section');
   prefetchBuildings(events, () => _renderPreview(parsedEvents, 0));
+}
+
+// Names the calendar after the term and pre-fills its no-class dates.
+function _setTerm(events) {
+  const ranges = events.map(eventDates);
+  const start  = new Date(Math.min(...ranges.map(r => r.start)));
+  const end    = new Date(Math.max(...ranges.map(r => r.end)));
+  calendarName = termName(start);
+  const s = _ymd(start), e = _ymd(end);
+  $('calendar-name').textContent = calendarName;
+  $('noclass-input').value = purdueNoClassDates(start, end).filter(d => d >= s && d <= e).join(', ');
 }
 
 // ── Preview ───────────────────────────────────────────────────────────────────
@@ -192,6 +224,7 @@ async function _addEvents() {
   const total = parsedEvents.length;
   let success = 0, failed = 0;
   const failLog = [];
+  const noClass = $('noclass-input').value.split(/[\s,]+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
 
   for (let i = 0; i < parsedEvents.length; i++) {
     const ev = parsedEvents[i];
@@ -199,7 +232,7 @@ async function _addEvents() {
     _updateProgress(i, total, `Adding: ${label}…`);
 
     try {
-      await calendarCreateEvent(ev, _accessToken);
+      await calendarCreateEvent(ev, _accessToken, calendarName, noClass);
       success++;
     } catch (err) {
       failed++;
@@ -223,7 +256,7 @@ function _updateProgress(done, total, status) {
 function _showDone(success, failed, failLog) {
   showSection('done-section');
   $('done-message').textContent =
-    `${success} event${success !== 1 ? 's' : ''} added to your primary Google Calendar` +
+    `${success} event${success !== 1 ? 's' : ''} added to your "${calendarName}" Google Calendar` +
     (failed ? `, ${failed} failed.` : '.');
 
   if (failLog.length) {
