@@ -34,6 +34,8 @@ GOOGLE_CLIENT_ID=740885833983-xxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.co
 
    The app reads it at startup from the local server. `js/config.local.js` (`window.CLIENT_ID = '...'`) or editing `js/config.js` also work, and win over `.env`. Keep only non-secret values in this `.env`: the local server serves it to the browser.
 
+**Outlook / Apple Calendar:** on the review screen, click **Download .ics** and import the file (Outlook: Add calendar → Upload from file). This needs no Client ID or sign-in.
+
 Breaks and holidays are computed for any Fall/Spring/Summer term (checked against the Registrar's published calendars by `node test/calendar.test.js`) and can be edited on the review screen before adding.
 
 Example `js/config.js` (local edit):

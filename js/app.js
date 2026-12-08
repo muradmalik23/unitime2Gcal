@@ -26,25 +26,27 @@ function showSection(id) {
 async function appInit() {
   _buildYearOptions();
 
-  // Ensure CLIENT_ID is configured. Show a clear error if the placeholder remains.
-  if (!_hasClientId()) await _loadEnvClientId();
-  clientId = window.CLIENT_ID;
-  if (!_hasClientId()) {
-    _showError('Google OAuth Client ID not configured. Set GOOGLE_CLIENT_ID in `.env` (see README).');
-    hide('auth-loading');
-    hide('signin-btn');
-    return;
-  }
-
-  // Button wiring
+  // Button wiring (before the Client ID check: .ics download works without Google)
   $('get-started-btn').addEventListener('click', _handleGetStarted);
   $('parse-btn').addEventListener('click', _handlePaste);
   $('back-btn').addEventListener('click', () => showSection('input-section'));
   $('add-calendar-btn').addEventListener('click', _handleAddAll);
+  $('ics-btn').addEventListener('click', _handleDownloadICS);
   $('start-over-btn').addEventListener('click', _handleStartOver);
   $('signin-btn').addEventListener('click', _requestAuth);
   $('signout-btn').addEventListener('click', _handleSignOut);
   $('year-select').addEventListener('change', e => { currentYear = parseInt(e.target.value); });
+
+  // Ensure CLIENT_ID is configured. Without it, only the .ics download is offered.
+  if (!_hasClientId()) await _loadEnvClientId();
+  clientId = window.CLIENT_ID;
+  if (!_hasClientId()) {
+    _showError('Google OAuth Client ID not configured, so only the .ics download is available. Set GOOGLE_CLIENT_ID in `.env` (see README).');
+    hide('auth-loading');
+    hide('signin-btn');
+    hide('add-calendar-btn');
+    return;
+  }
 
   setTimeout(_initGoogleAPIs, 0);
 }
@@ -224,7 +226,7 @@ async function _addEvents() {
   const total = parsedEvents.length;
   let success = 0, failed = 0;
   const failLog = [];
-  const noClass = $('noclass-input').value.split(/[\s,]+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const noClass = _noClassDates();
 
   for (let i = 0; i < parsedEvents.length; i++) {
     const ev = parsedEvents[i];
@@ -281,6 +283,22 @@ function _showError(msg) {
   el.classList.remove('hidden');
   clearTimeout(el._timer);
   el._timer = setTimeout(() => el.classList.add('hidden'), 7000);
+}
+
+// Builds one .ics file for Outlook, Apple Calendar, etc. and downloads it.
+async function _handleDownloadICS() {
+  const noClass = _noClassDates();
+  const resources = await Promise.all(parsedEvents.map(ev => buildEventResource(ev, noClass)));
+  const blob = new Blob([buildICS(resources, calendarName)], { type: 'text/calendar' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = calendarName.replace(/\s+/g, '-') + '.ics';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function _noClassDates() {
+  return $('noclass-input').value.split(/[\s,]+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
 }
 
 function _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
