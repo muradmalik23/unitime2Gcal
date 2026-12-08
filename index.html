@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
-  <link rel="stylesheet" href="css/styles.css?v=9" />
+  <link rel="stylesheet" href="css/styles.css?v=13" />
 </head>
 <body>
 
@@ -71,9 +71,9 @@
 
       <li class="step">
         <h2><span class="n">3</span>Days with no class</h2>
-        <textarea id="noclass-input" rows="3" spellcheck="false"
-                  placeholder="Filled in from Purdue's academic calendar once you paste"></textarea>
-        <p class="note">Breaks and holidays from Purdue's academic calendar. Add or remove dates as YYYY-MM-DD.</p>
+        <div class="termcal" id="termcal" role="group" aria-label="Semester calendar"></div>
+        <p class="note" id="daysoff-note">Breaks and holidays from Purdue's academic calendar show up here once you paste.</p>
+        <button type="button" id="daysoff-reset" class="linkbtn hidden">Reset to Purdue's calendar</button>
       </li>
 
       <li class="step">
@@ -106,11 +106,6 @@
       <div class="week-body" id="week-body"></div>
       <p class="week-empty" id="week-empty">Paste your schedule and your week shows up here. Tap or click a class to leave it out.</p>
     </div>
-
-    <figure class="term-strip">
-      <div class="strip" id="strip"></div>
-      <figcaption id="strip-caption" class="note">Each box is one week of the term, split into Mon–Fri. Striped days are breaks or holidays.</figcaption>
-    </figure>
   </section>
 
 </main>
@@ -118,13 +113,13 @@
 <div id="error-toast" class="hidden" role="alert"></div>
 
 <!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
-<script src="js/config.local.js?v=9"></script>
-<script src="js/config.js?v=9"></script>
-<script src="js/buildings.js?v=9"></script>
-<script src="js/purdue-api.js?v=9"></script>
-<script src="js/parser.js?v=9"></script>
-<script src="js/calendar.js?v=9"></script>
-<script src="js/app.js?v=9"></script>
+<script src="js/config.local.js?v=13"></script>
+<script src="js/config.js?v=13"></script>
+<script src="js/buildings.js?v=13"></script>
+<script src="js/purdue-api.js?v=13"></script>
+<script src="js/parser.js?v=13"></script>
+<script src="js/calendar.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>appInit();</script>
 

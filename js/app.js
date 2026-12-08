@@ -9,6 +9,7 @@ let clientId      = window.CLIENT_ID;
 let calendarName  = '';
 let termStart     = null;
 let termEnd       = null;
+let daysOff       = new Map();   // 'YYYY-MM-DD' → break name; the source of truth for skipped days
 let tokenClient   = null;
 let _pendingAdd   = false;
 let _accessToken  = null;
@@ -28,13 +29,19 @@ const _active = () => parsedEvents.filter(ev => !excluded.has(_key(ev)));
 async function appInit() {
   _buildYearOptions();
   _renderWeek();
-  _renderStrip();
+  _renderDaysOff();
 
   // Wiring first: the .ics download works without Google.
   let t;
   $('schedule-textarea').addEventListener('input', () => { clearTimeout(t); t = setTimeout(_runParse, 150); });
   $('year-select').addEventListener('change', e => { currentYear = parseInt(e.target.value); _runParse(); });
-  $('noclass-input').addEventListener('input', _renderStrip);
+  $('termcal').addEventListener('click', e => {
+    const c = e.target.closest('.tc-day');
+    if (!c || c.disabled) return;
+    daysOff.has(c.dataset.date) ? daysOff.delete(c.dataset.date) : daysOff.set(c.dataset.date, 'Day off');
+    _renderDaysOff();
+  });
+  $('daysoff-reset').addEventListener('click', () => { _setTerm(parsedEvents); _renderDaysOff(); });
   $('add-calendar-btn').addEventListener('click', _handleAddAll);
   $('ics-btn').addEventListener('click', _handleDownloadICS);
   $('signin-btn').addEventListener('click', _requestAuth);
@@ -150,7 +157,7 @@ function _runParse() {
 
   _setTerm(events);
   _renderWeek(true);
-  _renderStrip();
+  _renderDaysOff();
   _updateSummary();
   if (events.length) prefetchBuildings(events, () => _renderWeek(false));
 }
@@ -159,7 +166,7 @@ function _runParse() {
 function _setTerm(events) {
   if (!events.length) {
     calendarName = ''; termStart = termEnd = null;
-    $('noclass-input').value = '';
+    daysOff = new Map();
     return;
   }
   const ranges = events.map(eventDates);
@@ -167,7 +174,7 @@ function _setTerm(events) {
   termEnd      = new Date(Math.max(...ranges.map(r => r.end)));
   calendarName = termName(termStart);
   const s = _ymd(termStart), e = _ymd(termEnd);
-  $('noclass-input').value = purdueNoClassDates(termStart, termEnd).filter(d => d >= s && d <= e).join(', ');
+  daysOff = new Map(Object.entries(purdueNoClassNames(termStart, termEnd)).filter(([d]) => d >= s && d <= e));
 }
 
 function _updateSummary() {
@@ -185,6 +192,8 @@ function _updateSummary() {
 // ── The week grid ─────────────────────────────────────────────────────────────
 const DAY_LABEL = { M: 'Mon', T: 'Tue', W: 'Wed', R: 'Thu', F: 'Fri', S: 'Sat', U: 'Sun' };
 const DAY_ORDER = ['M', 'T', 'W', 'R', 'F', 'S', 'U'];
+// One highlighter per course, so a lecture and its lab match.
+const HIGHLIGHTERS = ['yellow', 'pink', 'blue', 'orange', 'lavender', 'lime'];
 const _mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
 
 function _renderWeek(animate) {
@@ -206,6 +215,9 @@ function _renderWeek(animate) {
   for (let h = from; h < to; h++) {
     hours.push(`<span style="top:${((h - from) / (to - from)) * 100}%">${_to12(`${h}:00`).replace(':00', '')}</span>`);
   }
+
+  const courses = [...new Set(evs.map(ev => `${ev.subject} ${ev.course}`))];
+  const hl = ev => HIGHLIGHTERS[courses.indexOf(`${ev.subject} ${ev.course}`) % HIGHLIGHTERS.length];
 
   let order = 0;
   const cols = days.map(d => {
@@ -238,7 +250,7 @@ function _renderWeek(animate) {
       const bld   = cachedBuilding(ev.room?.split(' ')[0]);
       const label = `${ev.subject} ${ev.course} ${type}, ${DAY_LABEL[d]} ${time}${ev.room ? ', ' + ev.room : ''}. ` +
                     (off ? 'Left out. Click to add it back.' : 'Click to leave it out.');
-      return `<button type="button" class="block" data-key="${esc(key)}" aria-pressed="${off}"
+      return `<button type="button" class="block hl-${hl(ev)}" data-key="${esc(key)}" aria-pressed="${off}"
         title="${esc(label + (bld ? '\n' + bld.name : ''))}" aria-label="${esc(label)}"
         style="top:${top}%;height:${h}%;left:${(lane / lanes) * 100}%;width:calc(${100 / lanes}% - 6px);--i:${order++}">
         <b>${esc(ev.subject)} ${esc(ev.course)}</b>
@@ -253,36 +265,73 @@ function _renderWeek(animate) {
   setHTML('week-body', `<div class="hours">${hours.join('')}</div>` + cols.join(''));
 }
 
-// ── Term strip: one box per week, shaded where a weekday has no class ──────
-function _renderStrip() {
-  const strip = $('strip');
+// One-day stamps get a short name so they fit a single cell, even on a phone.
+const SHORT_STAMP = { 'MLK Day': 'MLK', 'Day off': 'Off', 'Labor Day': 'Labor', 'Memorial Day': 'Memorial', 'Independence Day': 'July 4' };
+
+// ── Semester calendar: one row per week, Mon–Fri across. Days off are stamped
+// with their break's name; click any day to add or remove it. ──────────────
+// ponytail: weekdays only; add Sat/Sun columns if weekend sections ever matter.
+function _renderDaysOff() {
+  const cal = $('termcal');
+  const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
+  let html = '<span></span>' + DOW.map(d => `<span class="tc-dow">${d}</span>`).join('');
+
   if (!termStart) {
-    strip.classList.add('empty');
-    strip.style.setProperty('--weeks', 16);
-    strip.innerHTML = Array.from({ length: 16 }, (_, i) => `<div class="wk"><span class="days">${'<i></i>'.repeat(5)}</span>${i + 1}</div>`).join('');
-    $('strip-caption').textContent = 'Each box is one week of the term, split into Mon–Fri. Striped days are breaks or holidays.';
+    // Placeholder: 16 empty weeks so the shape is there before a paste.
+    for (let w = 0; w < 16; w++) html += `<span class="tc-wk">${w + 1}</span>` + '<span class="tc-day tc-blank"></span>'.repeat(5);
+    cal.innerHTML = html;
+    cal.style.gridTemplateRows = `auto repeat(16, 30px)`;
+    hide('daysoff-reset');
     return;
   }
-  strip.classList.remove('empty');
-  const off    = new Set(_noClassDates());
+
   const monday = _addDays(termStart, -((termStart.getDay() + 6) % 7));
   const weeks  = Math.ceil((termEnd - monday + 864e5) / (7 * 864e5));
-  strip.style.setProperty('--weeks', weeks);
+  const s = _ymd(termStart), e = _ymd(termEnd);
+  const stamps = [];
+  let prevMonth = -1;
 
-  const cells = [];
-  let breakWeeks = 0;
   for (let w = 0; w < weeks; w++) {
-    const week = [0, 1, 2, 3, 4].map(i => _ymd(_addDays(monday, w * 7 + i)));
-    const days = week.filter(d => off.has(d));
-    if (days.length) breakWeeks++;
-    const label = `Week ${w + 1}, starting ${_fmt(_addDays(monday, w * 7))}` +
-      (days.length ? `. No class: ${days.map(d => new Date(d + 'T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })).join(', ')}` : '');
-    cells.push(`<div class="wk${days.length ? ' off' : ''}" title="${esc(label)}" aria-label="${esc(label)}"><span class="days">${week.map(d => `<i${off.has(d) ? ' class="x"' : ''}></i>`).join('')}</span>${w + 1}</div>`);
+    html += `<span class="tc-wk" style="grid-row:${w + 2}">${w + 1}</span>`;
+    let run = null;
+    for (let i = 0; i < 5; i++) {
+      const date = _addDays(monday, w * 7 + i), ymd = _ymd(date);
+      const inTerm = ymd >= s && ymd <= e;
+      const name = daysOff.get(ymd);
+      // Month name on the first day shown and on each 1st-of-month row.
+      const showMonth = inTerm && date.getMonth() !== prevMonth;
+      if (showMonth) prevMonth = date.getMonth();
+      const num = showMonth ? `${date.toLocaleDateString('en-US', { month: 'short' })} ${date.getDate()}` : date.getDate();
+      const label = `${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}: ` +
+        (!inTerm ? 'outside the term' : name ? `no class (${name}). Click to make it a class day.` : 'class day. Click to mark it as a day off.');
+      html += `<button type="button" class="tc-day${name && inTerm ? ' off' : ''}${showMonth ? ' month' : ''}"
+        style="grid-row:${w + 2};grid-column:${i + 2}" data-date="${ymd}" aria-pressed="${!!name}" aria-label="${esc(label)}" title="${esc(label)}"${inTerm ? '' : ' disabled'}>${num}</button>`;
+
+      // Group consecutive days off with the same name into one stamp per week row.
+      if (name && inTerm && run && run.name === name && run.end === i - 1) run.end = i;
+      else if (name && inTerm) stamps.push(run = { name, row: w + 2, start: i, end: i });
+      else run = null;
+    }
   }
-  strip.innerHTML = cells.join('');
-  $('strip-caption').textContent =
-    `${_plural(weeks, 'week')}, ${_fmt(termStart)} to ${_fmt(termEnd)}. ` +
-    (breakWeeks ? `Striped days are breaks or holidays; the exact dates are in step 3.` : 'No breaks fall in this term.');
+
+  // Stamps sit on top of their days in the same grid cells; clicks pass through.
+  html += stamps.map(st =>
+    `<span class="tc-stamp${st.end > st.start ? '' : ' one'}" aria-hidden="true"
+      style="grid-row:${st.row};grid-column:${st.start + 2} / ${st.end + 3}">${esc(st.end > st.start ? st.name : (SHORT_STAMP[st.name] || st.name))}</span>`).join('');
+
+  cal.innerHTML = html;
+  // Rows with a stamp grow so the stamp sits under the dates instead of over them.
+  const stamped = new Set(stamps.map(st => st.row));
+  cal.style.gridTemplateRows = 'auto ' + Array.from({ length: weeks }, (_, w) => stamped.has(w + 2) ? '50px' : '30px').join(' ');
+
+  const weekday = d => { const g = new Date(d + 'T00:00').getDay(); return g > 0 && g < 6; };
+  const off = _noClassDates().filter(d => d >= s && d <= e && weekday(d));
+  const names = [...new Set(off.map(d => daysOff.get(d)))];
+  $('daysoff-note').textContent = off.length
+    ? `${_plural(off.length, 'day')} off: ${names.join(', ')}. Click any day to add or remove it.`
+    : 'No days off in this term. Click any day to mark one.';
+  const def = Object.keys(purdueNoClassNames(termStart, termEnd)).filter(d => d >= s && d <= e && weekday(d)).sort().join();
+  $('daysoff-reset').classList.toggle('hidden', def === off.join());
 }
 
 const _fmt    = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -387,7 +436,7 @@ async function _handleDownloadICS() {
 }
 
 function _noClassDates() {
-  return $('noclass-input').value.split(/[\s,]+/).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  return [...daysOff.keys()].sort();
 }
 
 function _sleep(ms) { return new Promise(r => setTimeout(r, ms)); }

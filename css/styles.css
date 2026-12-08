@@ -61,7 +61,11 @@ body {
 .tb-title {
   font-variation-settings: 'wdth' 125;
   font-weight: 900; font-size: 22px; letter-spacing: -.01em; line-height: 1.1;
+  padding: 0 4px; margin-left: -4px;
+  background: linear-gradient(transparent 48%, rgb(242 205 55 / .9) 48%, rgb(242 205 55 / .9) 92%, transparent 92%) no-repeat 0 0 / 100% 100%;
+  animation: title-swipe .7s .15s cubic-bezier(.2,.7,.2,1) both;
 }
+@keyframes title-swipe { from { background-size: 0% 100%; } }
 .tb-auth { flex-direction: row; align-items: center; gap: 12px; }
 #user-info { display: flex; align-items: center; gap: 10px; }
 
@@ -134,7 +138,7 @@ textarea::placeholder { color: #8C9888; }
 .result a { display: inline-block; margin-top: 6px; color: var(--ink); font-weight: 600; text-decoration-color: var(--gold-ink); text-underline-offset: 3px; }
 
 /* ── The week ────────────────────────────────────────────────────────────── */
-.sheet { min-width: 0; }
+.sheet { min-width: 0; position: sticky; top: var(--cell); }   /* the week stays in view while you work down the steps */
 .week {
   position: relative;
   border: 2px solid var(--ink);
@@ -175,13 +179,21 @@ textarea::placeholder { color: #8C9888; }
   padding: 5px 7px;
   text-align: left;
   font: inherit; color: var(--ink);
-  background: rgb(232 185 35 / .78);
-  border: 0; border-left: 4px solid var(--gold-ink);
+  background: rgb(var(--hl) / .8);
+  border: 0; border-left: 4px solid rgb(var(--hl-edge));
   border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
+  --hl: 242 205 55; --hl-edge: 166 128 10;
 }
-.block:hover { background: rgb(232 185 35 / .95); }
+.block:hover { background: rgb(var(--hl) / 1); }
+/* Real highlighter colors, picked to stay readable with ink text on green paper. */
+.hl-yellow   { --hl: 242 205 55;  --hl-edge: 166 128 10; }
+.hl-pink     { --hl: 247 160 196; --hl-edge: 186 64 118; }
+.hl-blue     { --hl: 140 200 240; --hl-edge: 40 110 170; }
+.hl-orange   { --hl: 249 178 102; --hl-edge: 184 98 20; }
+.hl-lavender { --hl: 198 172 240; --hl-edge: 110 74 180; }
+.hl-lime     { --hl: 190 226 104; --hl-edge: 96 138 20; }
 .block b { display: block; font-size: 13px; font-weight: 800; line-height: 1.15; }
 .block span { display: block; font-size: 11.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .block[aria-pressed="true"] {
@@ -202,21 +214,51 @@ textarea::placeholder { color: #8C9888; }
   font-size: 15px; color: var(--pencil);
 }
 
-/* ── Term strip ──────────────────────────────────────────────────────────── */
-.term-strip { margin-top: calc(var(--cell) * 1.5); }
-.strip { display: grid; grid-template-columns: repeat(var(--weeks, 16), 1fr); border: 1.5px solid var(--ink); min-height: 44px; }
-.wk {
-  padding: 4px 0;
-  border-left: 1px solid var(--grid);
-  font-size: 11px; color: var(--pencil); text-align: center;
+/* ── Semester calendar (step 3) ──────────────────────────────────────────── */
+.termcal {
+  display: grid;
+  grid-template-columns: 26px repeat(5, 1fr);
+  border: 1.5px solid var(--ink);
+  background: rgb(255 255 255 / .45);
   font-variant-numeric: tabular-nums;
 }
-.wk:first-child { border-left: 0; }
-.wk .days { display: flex; gap: 1px; height: 18px; margin: 0 3px 3px; }
-.wk i { flex: 1; background: rgb(232 185 35 / .78); }
-.wk i.x { background: repeating-linear-gradient(135deg, var(--red) 0 1.5px, transparent 1.5px 4px); }
-.wk.off { color: var(--red); font-weight: 700; }
-.strip.empty .wk i { background: transparent; }
+.tc-dow { font-size: 12px; font-weight: 700; padding: 4px 6px; border-bottom: 1.5px solid var(--ink); border-left: 1px solid var(--grid); }
+.tc-dow:nth-child(2) { border-left-color: var(--ink); }
+.tc-wk { font-size: 11px; color: var(--pencil); display: flex; justify-content: center; padding-top: 7px; border-top: 1px solid var(--grid); }
+.tc-day {
+  font: inherit; font-size: 12px; color: var(--ink); text-align: left;
+  display: flex; align-items: flex-start; padding: 6px 6px 0; background: transparent; cursor: pointer;
+  border: 0; border-top: 1px solid var(--grid); border-left: 1px solid var(--grid);
+}
+.tc-wk + .tc-day { border-left-color: var(--ink); }
+.tc-day:not(:disabled):hover { background: rgb(181 67 47 / .10); }
+.tc-day:disabled { color: #A9B3A4; cursor: default; }
+.tc-day.month { font-weight: 700; }
+.tc-blank { cursor: default; }
+.tc-day.off {
+  color: var(--red);
+  background: repeating-linear-gradient(135deg, rgb(181 67 47 / .16) 0 2px, transparent 2px 6px);
+}
+/* The rubber stamp over a run of days off. */
+.tc-stamp {
+  pointer-events: none;
+  align-self: end; justify-self: center; margin-bottom: 6px;
+  max-width: calc(100% - 8px);
+  padding: 0 8px;
+  font-variation-settings: 'wdth' 112;
+  font-size: 12px; font-weight: 800; line-height: 18px; letter-spacing: .02em;
+  color: var(--red);
+  background: rgb(238 242 230 / .92);
+  border: 2px solid var(--red); border-radius: 3px;
+  transform: rotate(-3deg);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: inset 0 0 0 1px rgb(238 242 230), inset 0 0 0 2px rgb(181 67 47 / .5);
+}
+.tc-stamp.one { padding: 0 5px; font-size: 11px; transform: rotate(-6deg); }
+.linkbtn {
+  font: inherit; font-size: 13px; color: var(--ink); background: none; border: 0; padding: 0; margin-top: 6px;
+  cursor: pointer; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 3px;
+}
 
 /* ── Toast ───────────────────────────────────────────────────────────────── */
 #error-toast {
@@ -235,16 +277,16 @@ textarea::placeholder { color: #8C9888; }
   .tb-name { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--ink); }
   .tb-cell:nth-child(4) { border-right: 0; }
   .tb-auth { grid-column: 1 / -1; border-top: 1px solid var(--ink); }
+  .sheet { position: static; }
   .pad { grid-template-columns: 1fr; padding: var(--cell); gap: calc(var(--cell) * 1.5); }
   .week { --gutter: 50px; --hour: calc(var(--cell) * 2.25); }
   .week-head div { padding: 6px 4px; font-size: 12px; text-align: center; }
   .block { margin: 0 1px; padding: 3px 4px; }
   .block span { display: none; }
   .block b { font-size: 11px; }
-  .wk { font-size: 9px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .week.drawn .block { animation: none; }
+  .week.drawn .block, .tb-title { animation: none; }
   #progress-fill { transition: none; }
 }

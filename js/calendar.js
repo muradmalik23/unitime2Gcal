@@ -30,8 +30,14 @@ function termName(termStart) {
 // class day at Purdue. Matches the published calendars 2024-25 → 2028-29
 // (see test/calendar.test.js); the preview lets the user edit the list for oddities.
 function purdueNoClassDates(termStart, termEnd) {
-  const out = [];
-  const add = (d, n = 1) => { for (let i = 0; i < n; i++) out.push(_ymd(_addDays(d, i))); };
+  return Object.keys(purdueNoClassNames(termStart, termEnd)).sort();
+}
+
+// Same dates, mapped to the break or holiday each belongs to:
+// { '2027-03-15': 'Spring Break', ... }
+function purdueNoClassNames(termStart, termEnd) {
+  const out = {};
+  const add = (d, name, n = 1) => { for (let i = 0; i < n; i++) out[_ymd(_addDays(d, i))] ??= name; };
   const nth = (y, mon, dow, n) => {           // n-th weekday of month; n = -1 → last
     if (n > 0) { const d = new Date(y, mon, 1); return _addDays(d, (dow - d.getDay() + 7) % 7 + 7 * (n - 1)); }
     const d = new Date(y, mon + 1, 0); return _addDays(d, -((d.getDay() - dow + 7) % 7));
@@ -39,17 +45,17 @@ function purdueNoClassDates(termStart, termEnd) {
   const monday = _addDays(termStart, -((termStart.getDay() + 6) % 7));
 
   for (let y = termStart.getFullYear() - 1; y <= termEnd.getFullYear(); y++) {
-    add(nth(y, 0, 1, 3));                               // MLK Day
-    add(nth(y, 4, 1, -1));                              // Memorial Day
-    const j4 = new Date(y, 6, 4);                       // Independence Day (observed)
-    add(_addDays(j4, j4.getDay() === 6 ? -1 : j4.getDay() === 0 ? 1 : 0));
-    add(nth(y, 8, 1, 1));                               // Labor Day
-    add(_addDays(nth(y, 10, 4, 4), -1), 4);             // Thanksgiving Wed–Sat
-    add(new Date(y, 11, 24), 9);                        // Dec 24 – Jan 1
+    add(nth(y, 0, 1, 3), 'MLK Day');
+    add(nth(y, 4, 1, -1), 'Memorial Day');
+    const j4 = new Date(y, 6, 4);                       // observed: Sat → Fri, Sun → Mon
+    add(_addDays(j4, j4.getDay() === 6 ? -1 : j4.getDay() === 0 ? 1 : 0), 'Independence Day');
+    add(nth(y, 8, 1, 1), 'Labor Day');
+    add(_addDays(nth(y, 10, 4, 4), -1), 'Thanksgiving Break', 4);   // Wed–Sat
+    add(new Date(y, 11, 24), 'Winter Closure', 9);                   // Dec 24 – Jan 1
   }
-  if (termStart.getMonth() === 0) add(_addDays(monday, 63), 6); // Spring break
-  if (termStart.getMonth() === 7) add(_addDays(monday, 49), 2); // Fall break
-  return [...new Set(out)].sort();
+  if (termStart.getMonth() === 0) add(_addDays(monday, 63), 'Spring Break', 6);
+  if (termStart.getMonth() === 7) add(_addDays(monday, 49), 'Fall Break', 2);
+  return out;
 }
 
 function _addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
