@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = ['buildings.js', 'purdue-api.js', 'parser.js', 'calendar.js']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace("'use strict';", ''))
   .join('\n');
-const api = new Function('fetch', src + '; return { purdueNoClassDates, buildEventResource, termName, eventDates, parseScheduleText };')(
+const api = new Function('fetch', src + '; return { purdueNoClassDates, buildEventResource, termName, eventDates, parseScheduleText, buildICS };')(
   async () => ({ ok: false }));
 
 const d = s => new Date(s + 'T00:00:00');
@@ -48,5 +48,17 @@ api.buildEventResource(ev, api.purdueNoClassDates(start, end)).then(r => {
   // Winter session crossing New Year's rolls the end into the next year.
   const w = api.eventDates({ year: 2026, dateRange: { startMonth: 12, startDay: 14, endMonth: 1, endDay: 8 } });
   assert.strictEqual(w.end.getFullYear(), 2027);
+
+  // .ics export: valid structure, CRLF, folded lines, recurrence + exclusions kept.
+  const out = api.buildICS([r], 'Purdue Spring 2027');
+  const lines = out.split('\r\n');
+  assert.ok(!/[^\r]\n/.test(out), 'bare LF in .ics');
+  assert.ok(lines.every(l => l.length <= 75), 'unfolded line');
+  const flat = out.replace(/\r\n /g, '');
+  for (const want of ['BEGIN:VCALENDAR', 'BEGIN:VTIMEZONE', 'X-WR-CALNAME:Purdue Spring 2027',
+                      'DTSTART;TZID=America/Indiana/Indianapolis:20270111T093000',
+                      'DTEND;TZID=America/Indiana/Indianapolis:20270111T102000',
+                      r.recurrence[0], r.recurrence[1], 'SUMMARY:ME 20000', 'END:VCALENDAR'])
+    assert.ok(flat.includes(want), 'missing ' + want);
   console.log('ok');
 });

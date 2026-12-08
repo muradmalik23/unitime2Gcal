@@ -185,3 +185,39 @@ function _localDT(date, time) {
   const d = String(date.getDate()).padStart(2, '0');
   return `${y}-${m}-${d}T${time}:00`;
 }
+
+// ── .ics export ──────────────────────────────────────────────────────────────
+// Turns Calendar API event bodies (from buildEventResource) into one iCalendar
+// file. Outlook needs the VTIMEZONE block to honor TZID; Indiana has followed
+// US Eastern DST rules since 2006.
+const _VTIMEZONE = [
+  'BEGIN:VTIMEZONE', `TZID:${PURDUE_TZ}`,
+  'BEGIN:DAYLIGHT', 'TZOFFSETFROM:-0500', 'TZOFFSETTO:-0400', 'TZNAME:EDT',
+  'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'END:DAYLIGHT',
+  'BEGIN:STANDARD', 'TZOFFSETFROM:-0400', 'TZOFFSETTO:-0500', 'TZNAME:EST',
+  'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'END:STANDARD',
+  'END:VTIMEZONE',
+];
+
+function buildICS(resources, calendarName) {
+  const esc   = s => String(s || '').replace(/\\/g, '\\\\').replace(/[;,]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+  const ics   = dt => dt.replace(/[-:]/g, '');                 // 2027-01-11T09:30:00 → 20270111T093000
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//unitime2Gcal//EN', 'CALSCALE:GREGORIAN',
+                 `X-WR-CALNAME:${esc(calendarName)}`, `X-WR-TIMEZONE:${PURDUE_TZ}`, ..._VTIMEZONE];
+  resources.forEach((r, i) => lines.push(
+    'BEGIN:VEVENT',
+    `UID:${stamp}-${i}@unitime2gcal`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;TZID=${PURDUE_TZ}:${ics(r.start.dateTime)}`,
+    `DTEND;TZID=${PURDUE_TZ}:${ics(r.end.dateTime)}`,
+    ...r.recurrence,
+    `SUMMARY:${esc(r.summary)}`,
+    `LOCATION:${esc(r.location)}`,
+    `DESCRIPTION:${esc(r.description)}`,
+    'END:VEVENT'));
+  lines.push('END:VCALENDAR');
+  // RFC 5545: CRLF line endings, lines folded at 75 chars with a leading space.
+  // ponytail: folds by UTF-16 chars, not octets; fine for this ASCII-heavy text.
+  return lines.map(l => l.match(/.{1,74}/g).join('\r\n ')).join('\r\n') + '\r\n';
+}
