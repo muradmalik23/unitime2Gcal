@@ -9,6 +9,8 @@ let clientId      = window.CLIENT_ID;
 let calendarName  = '';
 let termStart     = null;
 let termEnd       = null;
+let courseInfo    = {};          // 'CS 15900' → { title, credits } from Purdue.io; null while loading
+let _infoAsk      = 0;           // newest course-info request
 let daysOff       = new Map();   // 'YYYY-MM-DD' → break name; the source of truth for skipped days
 let tokenClient   = null;
 let _pendingAdd   = false;
@@ -155,11 +157,20 @@ function _runParse() {
       (skipped ? `. ${_plural(skipped, 'row')} without a time or date left out.` : '.');
   }
 
+  courseInfo = events.length ? null : {};   // titles and credits arrive a moment later
+  const ask = ++_infoAsk;
   _setTerm(events);
   _renderWeek(true);
   _renderDaysOff();
   _updateSummary();
   if (events.length) prefetchBuildings(events, () => _renderWeek(false));
+
+  if (events.length) fetchCourseInfo(events, termCode(termStart)).then(info => {
+    if (ask !== _infoAsk) return;   // a newer paste or year change won
+    courseInfo = info;
+    _renderWeek(false);
+    _updateSummary();
+  });
 }
 
 // Names the calendar after the term and pre-fills its no-class dates.
@@ -184,6 +195,7 @@ function _updateSummary() {
     ? `${n} of ${parsedEvents.length}` : String(n);
   $('tb-start').textContent = termStart
     ? termStart.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'None';
+  _renderLegend();
   if (calendarName) $('dest-note').textContent = `Classes go into a new calendar called "${calendarName}".`;
   $('add-calendar-btn').disabled = !n;
   $('ics-btn').disabled = !n;
@@ -248,7 +260,8 @@ function _renderWeek(animate) {
       const time  = `${_to12(ev.startTime)}–${_to12(ev.endTime)}`;
       const short = `${_to12(ev.startTime).slice(0, -3)}–${_to12(ev.endTime).slice(0, -3)}`; // hour gutter carries AM/PM
       const bld   = cachedBuilding(ev.room?.split(' ')[0]);
-      const label = `${ev.subject} ${ev.course} ${type}, ${DAY_LABEL[d]} ${time}${ev.room ? ', ' + ev.room : ''}. ` +
+      const info  = courseInfo?.[`${ev.subject} ${ev.course}`];
+      const label = `${ev.subject} ${ev.course}${info ? ` ${info.title}` : ''} ${type}, ${DAY_LABEL[d]} ${time}${ev.room ? ', ' + ev.room : ''}. ` +
                     (off ? 'Left out. Click to add it back.' : 'Click to leave it out.');
       return `<button type="button" class="block hl-${hl(ev)}" data-key="${esc(key)}" aria-pressed="${off}"
         title="${esc(label + (bld ? '\n' + bld.name : ''))}" aria-label="${esc(label)}"
@@ -267,6 +280,34 @@ function _renderWeek(animate) {
 
 // One-day stamps get a short name so they fit a single cell, even on a phone.
 const SHORT_STAMP = { 'MLK Day': 'MLK', 'Day off': 'Off', 'Labor Day': 'Labor', 'Memorial Day': 'Memorial', 'Independence Day': 'July 4' };
+
+// ── Course legend + BoilerClasses ────────────────────────────────────────────
+function _renderLegend() {
+  const active = _active();
+  $('legend-wrap').classList.toggle('hidden', !parsedEvents.length);
+  const courses = [...new Map(parsedEvents.map(ev => [`${ev.subject} ${ev.course}`, ev])).keys()];
+  setHTML('legend', courses.map((c, i) => {
+    const info = courseInfo?.[c];
+    const on   = active.some(ev => `${ev.subject} ${ev.course}` === c);
+    const kinds = [...new Set(parsedEvents.filter(ev => `${ev.subject} ${ev.course}` === c).map(ev => TYPE_NAMES[ev.type] || ev.type).filter(Boolean))];
+    return `<li class="hl-${HIGHLIGHTERS[i % HIGHLIGHTERS.length]}${on ? '' : ' off'}">
+      <span class="sw"></span>
+      <b>${esc(c)}</b>
+      <span class="ttl">${info ? esc(info.title) : esc(kinds.join(', '))}</span>
+      <span class="cr">${info?.credits != null ? `${+info.credits} cr` : ''}</span>
+    </li>`;
+  }).join(''));
+
+  const credits = courses.filter(c => active.some(ev => `${ev.subject} ${ev.course}` === c))
+    .reduce((sum, c) => sum + (courseInfo?.[c]?.credits || 0), 0);
+  $('tb-credits').textContent = courseInfo === null ? 'Looking up'
+    : credits ? String(+credits.toFixed(1)) : (parsedEvents.length ? 'Unknown' : '0');
+
+  const link = active.length && termStart ? boilerClassesLink(active, termCode(termStart)) : null;
+  $('bc-link').classList.toggle('hidden', !link);
+  $('bc-note').classList.toggle('hidden', !link);
+  if (link) $('bc-link').href = link;
+}
 
 // ── Semester calendar: one row per week, Mon–Fri across. Days off are stamped
 // with their break's name; click any day to add or remove it. ──────────────
@@ -400,7 +441,7 @@ function _showDone(success, failed, failLog) {
   show('open-gcal');
   $('done-message').textContent =
     `Added ${_plural(success, 'class')} to "${calendarName}" in Google Calendar` +
-    (failed ? `. ${failed} could not be added.` : '.');
+    (failed ? `. ${failed} could not be added.` : '. Boiler Up!');
 
   if (failLog.length) {
     const items = failLog.map(f => `<li><strong>${esc(f.label)}</strong>: ${esc(f.msg)}</li>`).join('');

@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = ['buildings.js', 'purdue-api.js', 'parser.js', 'calendar.js']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace("'use strict';", ''))
   .join('\n');
-const api = new Function('fetch', src + '; return { purdueNoClassDates, buildEventResource, termName, eventDates, parseScheduleText, buildICS };')(
+const api = new Function('fetch', src + '; return { purdueNoClassDates, buildEventResource, termName, eventDates, parseScheduleText, buildICS, termCode, boilerClassesLink };')(
   async () => ({ ok: false }));
 
 const d = s => new Date(s + 'T00:00:00');
@@ -60,5 +60,13 @@ api.buildEventResource(ev, api.purdueNoClassDates(start, end)).then(r => {
                       'DTEND;TZID=America/Indiana/Indianapolis:20270111T102000',
                       r.recurrence[0], r.recurrence[1], 'SUMMARY:ME 20000', 'END:VCALENDAR'])
     assert.ok(flat.includes(want), 'missing ' + want);
+  // Term codes and the BoilerClasses link. The expected string is one their
+  // /api/shared-plan resolved to CS 15900 + MA 26100 on 2026-12-08.
+  assert.strictEqual(api.termCode(d('2026-08-24')), '202710');
+  assert.strictEqual(api.termCode(d('2027-01-11')), '202720');
+  assert.strictEqual(api.termCode(d('2027-05-10')), '202730');
+  assert.strictEqual(api.boilerClassesLink(
+    [{ subject: 'CS', course: '15900', crn: '' }, { subject: 'MA', course: '26100', crn: '' }], '202720'),
+    'https://boilerclasses.com/schedule?s=AqAVAgAHQ1MxNTkwMBAHTUEyNjEwMAA');
   console.log('ok');
 });

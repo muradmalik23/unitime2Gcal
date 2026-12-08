@@ -23,6 +23,16 @@ function termName(termStart) {
   return `Purdue ${season} ${termStart.getFullYear()}`;
 }
 
+// Purdue's six-digit term code: academic-year end + 10 Fall / 20 Spring / 30 Summer.
+// Fall 2026 → '202710', Spring 2027 → '202720', Summer 2027 → '202730'. null for winter.
+function termCode(termStart) {
+  const m = termStart.getMonth(), y = termStart.getFullYear();
+  if (m <= 3) return `${y}20`;
+  if (m <= 6) return `${y}30`;
+  if (m <= 10) return `${y + 1}10`;
+  return null;
+}
+
 // Purdue no-class dates (YYYY-MM-DD) for the years a term touches, following the
 // Registrar's pattern: fall break = Mon/Tue of week 8, spring break = Mon–Sat of
 // week 10 (weeks counted from termStart), Thanksgiving Wed–Sat, MLK, Memorial,

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
-  <link rel="stylesheet" href="css/styles.css?v=13" />
+  <link rel="stylesheet" href="css/styles.css?v=14" />
 </head>
 <body>
 
@@ -32,6 +32,10 @@
   <div class="tb-cell">
     <span class="tb-key">Classes</span>
     <span class="tb-val" id="tb-count">0</span>
+  </div>
+  <div class="tb-cell">
+    <span class="tb-key">Credits</span>
+    <span class="tb-val" id="tb-credits">0</span>
   </div>
   <div class="tb-cell">
     <span class="tb-key">First week</span>
@@ -106,20 +110,32 @@
       <div class="week-body" id="week-body"></div>
       <p class="week-empty" id="week-empty">Paste your schedule and your week shows up here. Tap or click a class to leave it out.</p>
     </div>
+
+    <div class="legend hidden" id="legend-wrap">
+      <ul id="legend"></ul>
+      <a id="bc-link" class="bc-link hidden" target="_blank" rel="noopener">Open in BoilerClasses</a>
+      <p class="note" id="bc-note">See grades, professors, and open seats for these sections on BoilerClasses.</p>
+    </div>
   </section>
 
 </main>
 
+<footer class="foot">
+  <p class="boilerup">Boiler Up!</p>
+  <p>An unofficial tool made by a Purdue student. Not affiliated with or endorsed by Purdue University.
+     Breaks come from the Registrar's academic calendar, course titles and credits from <a href="https://purdue.io" target="_blank" rel="noopener">Purdue.io</a>.</p>
+</footer>
+
 <div id="error-toast" class="hidden" role="alert"></div>
 
 <!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
-<script src="js/config.local.js?v=13"></script>
-<script src="js/config.js?v=13"></script>
-<script src="js/buildings.js?v=13"></script>
-<script src="js/purdue-api.js?v=13"></script>
-<script src="js/parser.js?v=13"></script>
-<script src="js/calendar.js?v=13"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/config.local.js?v=14"></script>
+<script src="js/config.js?v=14"></script>
+<script src="js/buildings.js?v=14"></script>
+<script src="js/purdue-api.js?v=14"></script>
+<script src="js/parser.js?v=14"></script>
+<script src="js/calendar.js?v=14"></script>
+<script src="js/app.js?v=14"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>appInit();</script>
 

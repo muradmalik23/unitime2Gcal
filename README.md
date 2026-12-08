@@ -6,7 +6,10 @@ A small client-side tool that turns a myPurdue (UniTime) class schedule into rec
 What it does
 ------------
 - **Any semester, any year.** Fall, Spring, Summer, and Winter. Events go into a calendar named after the term, like "Purdue Spring 2027".
-- **Skips breaks and holidays.** Labor Day, Fall Break, Thanksgiving, MLK Day, Spring Break, Memorial Day, July 4, and the winter closure are computed from the Registrar's pattern. `node test/calendar.test.js` checks them against Purdue's published calendars (Fall 2024 through Spring 2029). The review screen lists the skipped dates so you can edit them before adding.
+- **Skips breaks and holidays.** Labor Day, Fall Break, Thanksgiving, MLK Day, Spring Break, Memorial Day, July 4, and the winter closure are computed from the Registrar's pattern. `node test/calendar.test.js` checks them against Purdue's published calendars (Fall 2024 through Spring 2029). They're stamped on a semester calendar; click any day to add or remove it.
+- **A live week view.** Your week draws as soon as you paste, one highlighter color per course. Click a class to leave it out.
+- **Course titles and credits** from api.purdue.io, with your total credits in the header.
+- **Open in BoilerClasses.** One click opens your sections in BoilerClasses' planner for grades, professors, and open seats.
 - **Building addresses.** Each event's location and notes get the building name and address, with the room number in the notes.
 - **Google or `.ics`.** Sign in with Google to add events directly, or download an `.ics` file. The `.ics` download needs no sign-in or setup.
 
@@ -27,8 +30,8 @@ Quick start
 
 4. Open http://localhost:8080 and follow the steps:
    1. Pick the year the semester starts.
-   2. Paste your schedule.
-   3. Review it.
+   2. Paste your schedule. Your week shows up on the right.
+   3. Check the days with no class.
    4. Add it to Google Calendar, or download the `.ics` file.
 
 Opening `index.html` directly (`file://`) won't work. Google sign-in needs `http://localhost`.
@@ -39,7 +42,7 @@ Open your Class Schedule in list view. Click the first row of the table, Shift+c
 
 Outlook, Apple Calendar, and others
 -----------------------------------
-On the review screen, click **Download .ics**, then import the file:
+In step 4, click **Download .ics file**, then import the file:
 
 - **Outlook (web or new Outlook):** Calendar → Add calendar → Upload from file.
 - **Outlook (classic desktop):** File → Open & Export → Import/Export → Import an iCalendar (.ics) file.
@@ -76,9 +79,11 @@ There's no build step and no dependencies, just plain `<script>` tags.
 - `js/app.js`: UI wiring, Google sign-in, and the `.ics` download
 - `js/parser.js`: turns a pasted schedule into event objects
 - `js/calendar.js`: term naming, break dates, Google Calendar requests, and `.ics` export
-- `js/buildings.js`, `js/purdue-api.js`: building names and addresses (a built-in list, with a fallback to api.purdue.io)
+- `js/buildings.js`, `js/purdue-api.js`: building addresses, course titles and credits (api.purdue.io), and the BoilerClasses link
 - `test/calendar.test.js`: run it with `node test/calendar.test.js`
 
 License
 -------
 MIT. See `LICENSE`.
+
+This is an unofficial student tool, not affiliated with or endorsed by Purdue University. The BoilerClasses link format is ported from [boilerclasses](https://github.com/boilerclasses/boilerclasses) (MIT).

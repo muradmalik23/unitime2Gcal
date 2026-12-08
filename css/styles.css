@@ -8,8 +8,12 @@
   --grid:    #D3DDC4;
   --ink:     #1E261E;
   --pencil:  #5E6B5C;
-  --gold:    #E8B923;
-  --gold-ink:#9A7408;
+  --gold:    #DAAA00;   /* Purdue Rush */
+  --gold-ink:#8E6F3E;   /* Purdue Aged */
+  --boiler:  #CFB991;   /* Purdue Boilermaker Gold */
+  --black:   #000;      /* Purdue Black */
+  --steel:   #555960;   /* Purdue Steel */
+  --steam:   #C4BFC0;   /* Purdue Steam */
   --red:     #B5432F;
   --cell: 24px;                      /* one pad square */
   --wide: 'Archivo', system-ui, sans-serif;
@@ -38,35 +42,51 @@ body {
 
 /* ── Title block ─────────────────────────────────────────────────────────── */
 .titleblock {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(220px, 1.6fr) repeat(3, minmax(120px, 1fr)) auto;
-  border-bottom: 2px solid var(--ink);
-  background: var(--paper);
+  grid-template-columns: minmax(250px, 1.6fr) repeat(4, minmax(110px, 1fr)) auto;
+  background: var(--black);
+  color: #fff;
+  margin-bottom: 14px;
+}
+/* A length of track under the header, for the Boilermaker Special. */
+.titleblock::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px;
+  background:
+    linear-gradient(var(--boiler), var(--boiler)) 0 3px / 100% 2px no-repeat,
+    linear-gradient(var(--boiler), var(--boiler)) 0 9px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--steel) 0 6px, transparent 6px 18px) 0 0 / 100% 14px;
+  border-top: 2px solid var(--boiler);
 }
 .tb-cell {
   display: flex; flex-direction: column; justify-content: center; gap: 2px;
-  padding: 10px 16px;
-  border-right: 1px solid var(--ink);
+  padding: 12px 16px;
+  border-right: 1px solid #2B2B2B;
   min-width: 0;
 }
 .tb-cell:last-child { border-right: 0; }
-.tb-key { font-size: 12px; color: var(--pencil); }
+.tb-key { font-size: 12px; color: var(--steam); }
 .tb-val {
-  font-weight: 600; font-size: 15px;
+  color: var(--boiler);
+  font-weight: 700; font-size: 16px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .tb-name { flex-direction: row; align-items: baseline; gap: 10px; }
-.tb-name .tb-key { font-size: 15px; color: var(--ink); font-weight: 500; }
+.tb-name .tb-key { font-size: 15px; color: var(--boiler); font-weight: 600; font-variation-settings: 'wdth' 75; letter-spacing: .02em; }
 .tb-title {
-  font-variation-settings: 'wdth' 125;
-  font-weight: 900; font-size: 22px; letter-spacing: -.01em; line-height: 1.1;
-  padding: 0 4px; margin-left: -4px;
-  background: linear-gradient(transparent 48%, rgb(242 205 55 / .9) 48%, rgb(242 205 55 / .9) 92%, transparent 92%) no-repeat 0 0 / 100% 100%;
+  font-variation-settings: 'wdth' 70;
+  font-weight: 900; font-size: 30px; letter-spacing: .005em; line-height: 1;
+  color: #fff;
+  padding: 0 6px; margin-left: -6px;
+  background: linear-gradient(transparent 55%, rgb(218 170 0 / .85) 55%, rgb(218 170 0 / .85) 92%, transparent 92%) no-repeat 0 0 / 100% 100%;
   animation: title-swipe .7s .15s cubic-bezier(.2,.7,.2,1) both;
 }
 @keyframes title-swipe { from { background-size: 0% 100%; } }
 .tb-auth { flex-direction: row; align-items: center; gap: 12px; }
+.tb-auth .btn-ink { background: var(--boiler); color: var(--black); border-color: var(--boiler); }
+.tb-auth .btn-ink:hover { background: #DCCBA8; }
+.tb-auth .btn-quiet { color: var(--boiler); border-color: var(--boiler); }
 #user-info { display: flex; align-items: center; gap: 10px; }
 
 /* ── Layout ──────────────────────────────────────────────────────────────── */
@@ -84,11 +104,12 @@ body {
 .steps ol { list-style: none; display: grid; gap: calc(var(--cell) * 1.5); }
 .step h2 {
   display: flex; align-items: baseline; gap: 10px;
-  font-size: 17px; font-weight: 700; margin-bottom: 8px;
+  font-variation-settings: 'wdth' 80;
+  font-size: 21px; font-weight: 800; letter-spacing: .005em; margin-bottom: 8px;
 }
 .step .n {
-  font-variation-settings: 'wdth' 125;
-  font-weight: 900; font-size: 26px; line-height: 1;
+  font-variation-settings: 'wdth' 62;
+  font-weight: 900; font-size: 38px; line-height: .8;
   font-variant-numeric: tabular-nums;
   color: var(--gold-ink);
   min-width: 22px;
@@ -121,7 +142,7 @@ textarea::placeholder { color: #8C9888; }
 }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .btn-gold { background: var(--gold); color: var(--ink); }
-.btn-gold:not(:disabled):hover { background: #F2C83A; }
+.btn-gold:not(:disabled):hover { background: #E8BC1C; }
 .btn-ink  { background: var(--ink); color: var(--paper); }
 .btn-ink:not(:disabled):hover { background: #33402F; }
 .btn-quiet { background: transparent; color: var(--ink); font-weight: 600; padding: 6px 10px; font-size: 13px; }
@@ -150,9 +171,10 @@ textarea::placeholder { color: #8C9888; }
   display: grid; grid-template-columns: var(--gutter) repeat(var(--days, 5), 1fr);
   border-bottom: 1.5px solid var(--ink);
 }
+.week-head { background: var(--black); color: var(--boiler); }
 .week-head div {
-  padding: 8px 10px; font-weight: 700; font-size: 14px;
-  border-left: 1px solid var(--grid);
+  padding: 8px 10px; font-weight: 800; font-size: 15px; font-variation-settings: 'wdth' 75; letter-spacing: .02em;
+  border-left: 1px solid #2B2B2B;
 }
 .week-head div:first-child { border-left: 0; }
 .week-body {
@@ -184,11 +206,11 @@ textarea::placeholder { color: #8C9888; }
   border-radius: 2px;
   overflow: hidden;
   cursor: pointer;
-  --hl: 242 205 55; --hl-edge: 166 128 10;
+  --hl: 221 185 69; --hl-edge: 142 111 62;
 }
 .block:hover { background: rgb(var(--hl) / 1); }
 /* Real highlighter colors, picked to stay readable with ink text on green paper. */
-.hl-yellow   { --hl: 242 205 55;  --hl-edge: 166 128 10; }
+.hl-yellow   { --hl: 221 185 69;  --hl-edge: 142 111 62; }   /* Purdue Field, Aged edge */
 .hl-pink     { --hl: 247 160 196; --hl-edge: 186 64 118; }
 .hl-blue     { --hl: 140 200 240; --hl-edge: 40 110 170; }
 .hl-orange   { --hl: 249 178 102; --hl-edge: 184 98 20; }
@@ -214,6 +236,41 @@ textarea::placeholder { color: #8C9888; }
   font-size: 15px; color: var(--pencil);
 }
 
+/* ── Course legend ───────────────────────────────────────────────────────── */
+.legend { margin-top: 18px; }
+.legend ul { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 6px 18px; }
+.legend li {
+  display: grid; grid-template-columns: 14px auto 1fr auto; align-items: baseline; gap: 8px;
+  font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--grid);
+}
+.legend .sw { width: 14px; height: 14px; align-self: center; background: rgb(var(--hl)); border-left: 3px solid rgb(var(--hl-edge)); }
+.legend b { font-weight: 800; white-space: nowrap; }
+.legend .ttl { color: var(--pencil); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.legend .cr { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legend li.off { opacity: .45; }
+.legend li.off b { text-decoration: line-through; }
+.bc-link {
+  display: inline-block; margin-top: 14px;
+  padding: 9px 14px; border: 1.5px solid var(--black); border-radius: 2px;
+  background: var(--black); color: var(--boiler);
+  font-weight: 700; font-size: 14px; text-decoration: none;
+}
+.bc-link:hover { background: #1D1D1D; }
+
+.foot {
+  margin-top: calc(var(--cell) * 2);
+  padding: 18px calc(var(--cell) * 2) 22px;
+  background: var(--black); color: var(--steam);
+  font-size: 13px;
+  border-top: 4px solid var(--boiler);
+}
+.foot p { max-width: 90ch; }
+.foot a { color: var(--boiler); }
+.boilerup {
+  font-variation-settings: 'wdth' 62; font-weight: 900; font-size: 28px; line-height: 1.1;
+  color: var(--gold); margin-bottom: 4px;
+}
+
 /* ── Semester calendar (step 3) ──────────────────────────────────────────── */
 .termcal {
   display: grid;
@@ -222,8 +279,8 @@ textarea::placeholder { color: #8C9888; }
   background: rgb(255 255 255 / .45);
   font-variant-numeric: tabular-nums;
 }
-.tc-dow { font-size: 12px; font-weight: 700; padding: 4px 6px; border-bottom: 1.5px solid var(--ink); border-left: 1px solid var(--grid); }
-.tc-dow:nth-child(2) { border-left-color: var(--ink); }
+.tc-dow { font-size: 13px; font-weight: 800; font-variation-settings: 'wdth' 75; padding: 4px 6px; background: var(--black); color: var(--boiler); border-left: 1px solid #2B2B2B; }
+.termcal > span:first-child { background: var(--black); }
 .tc-wk { font-size: 11px; color: var(--pencil); display: flex; justify-content: center; padding-top: 7px; border-top: 1px solid var(--grid); }
 .tc-day {
   font: inherit; font-size: 12px; color: var(--ink); text-align: left;
@@ -273,10 +330,14 @@ textarea::placeholder { color: #8C9888; }
 
 /* ── Small screens ───────────────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  .titleblock { grid-template-columns: 1fr 1fr 1fr; }
-  .tb-name { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--ink); }
-  .tb-cell:nth-child(4) { border-right: 0; }
-  .tb-auth { grid-column: 1 / -1; border-top: 1px solid var(--ink); }
+  .titleblock { grid-template-columns: 1fr 1fr; }
+  .tb-name { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid #2B2B2B; }
+  .tb-cell:nth-child(n+2) { border-bottom: 1px solid #2B2B2B; }
+  .tb-cell:nth-child(odd) { border-right: 0; }
+  .tb-auth { grid-column: 1 / -1; border-bottom: 0; }
+  .tb-auth:empty, .tb-auth:not(:has(:not(.hidden))) { display: none; }
+  .tb-title { font-size: 26px; }
+  .foot { padding: 16px var(--cell) 20px; }
   .sheet { position: static; }
   .pad { grid-template-columns: 1fr; padding: var(--cell); gap: calc(var(--cell) * 1.5); }
   .week { --gutter: 50px; --hour: calc(var(--cell) * 2.25); }
