@@ -328,6 +328,45 @@ textarea::placeholder { color: var(--railway); }
   cursor: pointer; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 2px; text-underline-offset: 3px;
 }
 
+/* ── Class editor ────────────────────────────────────────────────────────── */
+#editor {
+  margin: auto; padding: 0; border: 0;
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+  background: #fff; color: var(--ink);
+  border-top: 6px solid var(--boiler);
+  box-shadow: 0 18px 50px rgb(0 0 0 / .35);
+}
+#editor::backdrop { background: rgb(0 0 0 / .55); }
+.ed-head { background: var(--black); color: #fff; padding: 16px 22px 14px; }
+.ed-head h2 { font-size: 22px; font-weight: 900; font-style: italic; line-height: 1.15; }
+.ed-head p { font-size: 13px; color: var(--steam); margin-top: 2px; }
+.ed-body { padding: 18px 22px 6px; display: grid; gap: 12px; }
+.ed-field { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
+.ed-field input, .ed-field select {
+  font: inherit; font-weight: 400; font-size: 15px; color: var(--ink);
+  width: 100%; min-width: 0; padding: 8px 10px;
+  background: #fff; border: 1.5px solid var(--black); border-radius: 0;
+}
+.ed-field select:disabled { color: var(--cool); border-color: var(--steam); }
+.ed-body .note { margin-top: -6px; }
+.ed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ed-days { border: 0; }
+.ed-days legend { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+#ed-days { display: flex; flex-wrap: wrap; gap: 6px; }
+#ed-days label { cursor: pointer; }
+#ed-days input { position: absolute; opacity: 0; pointer-events: none; }
+#ed-days span {
+  display: inline-block; min-width: 50px; padding: 7px 10px; text-align: center;
+  font-size: 13px; font-weight: 700;
+  border: 1.5px solid var(--black); background: #fff;
+}
+#ed-days input:checked + span { background: var(--black); color: var(--boiler); }
+#ed-days input:focus-visible + span { outline: 3px solid var(--aged); outline-offset: 2px; }
+.ed-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
+.ed-check input { width: 18px; height: 18px; accent-color: var(--red); }
+.ed-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 22px 20px; }
+.ed-foot .linkbtn { margin: 0 0 0 auto; }
+
 /* ── Toast ───────────────────────────────────────────────────────────────── */
 #error-toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);

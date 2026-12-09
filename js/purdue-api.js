@@ -121,3 +121,49 @@ function boilerClassesLink(events, term) {
   bytes.forEach(b => { bin += String.fromCharCode(b); });
   return 'https://boilerclasses.com/schedule?s=' + btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
+
+// ── Sections, for the class editor's autofill ───────────────────────────────
+// Every listed meeting of one course in one term:
+// [{ crn, type, days: ['T','R'], startTime: '16:30', endTime: '17:20', room: 'DCDH 1030', instructor }]
+const _sectionCache = {};
+const _DAY_LETTER = { Monday: 'M', Tuesday: 'T', Wednesday: 'W', Thursday: 'R', Friday: 'F', Saturday: 'S', Sunday: 'U' };
+
+function sectionsFromPurdueIo(json) {
+  const out = [];
+  for (const s of json.value || []) for (const m of s.Meetings || []) {
+    if (!m.StartTime || !m.Duration) continue;                    // TBA meetings
+    const [h, min] = m.StartTime.split(':').map(Number);
+    const d = m.Duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?/) || [];
+    const end = h * 60 + min + (+d[1] || 0) * 60 + (+d[2] || 0);
+    const hhmm = t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+    out.push({
+      crn: s.Crn,
+      type: m.Type || s.Type || '',
+      days: (m.DaysOfWeek || '').split(',').map(x => _DAY_LETTER[x.trim()]).filter(Boolean),
+      startTime: hhmm(h * 60 + min),
+      endTime: hhmm(end),
+      room: [m.Room?.Building?.ShortCode, m.Room?.Number].filter(Boolean).join(' '),
+      instructor: (m.Instructors || []).map(i => i.Name).join(', '),
+    });
+  }
+  return out;
+}
+
+async function fetchSections(subject, course, term) {
+  const k = `${term}|${subject}|${course}`;
+  if (k in _sectionCache) return _sectionCache[k];
+  const q = s => String(s).toUpperCase().replace(/'/g, "''");
+  const filter = `Class/Term/Code eq '${term}' and Class/Course/Number eq '${q(course)}' and Class/Course/Subject/Abbreviation eq '${q(subject)}'`;
+  const expand = 'Meetings($select=DaysOfWeek,StartTime,Duration,Type;$expand=Instructors($select=Name),Room($select=Number;$expand=Building($select=ShortCode)))';
+  const url = `${_PURDUE_IO}/Sections?$filter=${encodeURIComponent(filter)}&$select=Crn,Type&$expand=${encodeURIComponent(expand)}`;
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(() => ctrl.abort(), 10000);
+    const resp = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (!resp.ok) return [];
+    return (_sectionCache[k] = sectionsFromPurdueIo(await resp.json()));
+  } catch {
+    return [];
+  }
+}

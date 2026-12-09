@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path'), assert = require('assert');
 const src = ['buildings.js', 'purdue-api.js', 'parser.js', 'calendar.js']
   .map(f => fs.readFileSync(path.join(__dirname, '..', 'js', f), 'utf8').replace("'use strict';", ''))
   .join('\n');
-const api = new Function('fetch', src + '; return { purdueNoClassDates, buildEventResource, termName, eventDates, parseScheduleText, buildICS, termCode, boilerClassesLink };')(
+const api = new Function('fetch', src + '; return { purdueNoClassDates, buildEventResource, termName, eventDates, parseScheduleText, buildICS, termCode, boilerClassesLink, sectionsFromPurdueIo };')(
   async () => ({ ok: false }));
 
 const d = s => new Date(s + 'T00:00:00');
@@ -68,5 +68,15 @@ api.buildEventResource(ev, api.purdueNoClassDates(start, end)).then(r => {
   assert.strictEqual(api.boilerClassesLink(
     [{ subject: 'CS', course: '15900', crn: '' }, { subject: 'MA', course: '26100', crn: '' }], '202720'),
     'https://boilerclasses.com/schedule?s=AqAVAgAHQ1MxNTkwMBAHTUEyNjEwMAA');
+  // Purdue.io sections → editor autofill (shape as returned on 2026-12-08).
+  assert.deepStrictEqual(api.sectionsFromPurdueIo({ value: [
+    { Crn: '35143', Type: 'Lecture', Meetings: [{ Type: 'Lecture', DaysOfWeek: 'Tuesday, Thursday', StartTime: '16:30:00.0000000', Duration: 'PT50M',
+      Instructors: [{ Name: 'Xiaojin Liu' }], Room: { Number: '1030', Building: { ShortCode: 'DCDH' } } }] },
+    { Crn: '10128', Type: 'Laboratory', Meetings: [{ Type: 'Laboratory', DaysOfWeek: 'Thursday', StartTime: '09:30:00.0000000', Duration: 'PT1H50M', Instructors: [], Room: null }] },
+    { Crn: '99999', Type: 'Lecture', Meetings: [{ Type: 'Lecture', DaysOfWeek: null, StartTime: null, Duration: null }] },
+  ] }), [
+    { crn: '35143', type: 'Lecture', days: ['T', 'R'], startTime: '16:30', endTime: '17:20', room: 'DCDH 1030', instructor: 'Xiaojin Liu' },
+    { crn: '10128', type: 'Laboratory', days: ['R'], startTime: '09:30', endTime: '11:20', room: '', instructor: '' },
+  ]);
   console.log('ok');
 });

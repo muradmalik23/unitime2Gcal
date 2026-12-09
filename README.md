@@ -7,7 +7,8 @@ What it does
 ------------
 - **Any semester, any year.** Fall, Spring, Summer, and Winter. Events go into a calendar named after the term, like "Purdue Spring 2027".
 - **Skips breaks and holidays.** Labor Day, Fall Break, Thanksgiving, MLK Day, Spring Break, Memorial Day, July 4, and the winter closure are computed from the Registrar's pattern. `node test/calendar.test.js` checks them against Purdue's published calendars (Fall 2024 through Spring 2029). They're stamped on a semester calendar; click any day to add or remove it.
-- **A live week view.** Your week draws as soon as you paste, one highlighter color per course. Click a class to leave it out.
+- **A live week view.** Your week draws as soon as you paste, one highlighter color per course. Click a class to edit it or leave it out.
+- **Edit any class.** Change its days, times, building, room, or instructor. Pick a section from Purdue's listing (api.purdue.io) to fill everything in at once; building codes and instructors are suggested as you type.
 - **Course titles and credits** from api.purdue.io, with your total credits in the header.
 - **Open in BoilerClasses.** One click opens your sections in BoilerClasses' planner for grades, professors, and open seats.
 - **Building addresses.** Each event's location and notes get the building name and address, with the room number in the notes.

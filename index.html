@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,700..900&family=Libre+Franklin:ital,wght@0,400..900;1,700..900&display=swap" />
-  <link rel="stylesheet" href="css/styles.css?v=15" />
+  <link rel="stylesheet" href="css/styles.css?v=16" />
 </head>
 <body>
 
@@ -110,7 +110,7 @@
     <div class="week" id="week">
       <div class="week-head" id="week-head"></div>
       <div class="week-body" id="week-body"></div>
-      <p class="week-empty" id="week-empty">Paste your schedule and your week shows up here. Tap or click a class to leave it out.</p>
+      <p class="week-empty" id="week-empty">Paste your schedule and your week shows up here. Tap or click a class to edit it or leave it out.</p>
     </div>
 
     <div class="legend hidden" id="legend-wrap">
@@ -128,16 +128,56 @@
      Breaks come from the Registrar's academic calendar, course titles and credits from <a href="https://purdue.io" target="_blank" rel="noopener">Purdue.io</a>.</p>
 </footer>
 
+<!-- Class editor: opens from a class on the week. -->
+<dialog id="editor" aria-labelledby="ed-title">
+  <form id="ed-form" method="dialog">
+    <header class="ed-head">
+      <h2 id="ed-title"></h2>
+      <p id="ed-sub"></p>
+    </header>
+    <div class="ed-body">
+      <label class="ed-field">Fill from Purdue's listing
+        <select id="ed-section"></select>
+      </label>
+      <p class="note" id="ed-section-note"></p>
+
+      <fieldset class="ed-days">
+        <legend>Days</legend>
+        <div id="ed-days"></div>
+      </fieldset>
+      <div class="ed-row">
+        <label class="ed-field">Starts <input type="time" id="ed-start" step="300" required></label>
+        <label class="ed-field">Ends <input type="time" id="ed-end" step="300" required></label>
+      </div>
+      <div class="ed-row">
+        <label class="ed-field">Building <input id="ed-bld" list="bld-list" autocomplete="off" spellcheck="false" placeholder="ME"></label>
+        <label class="ed-field">Room <input id="ed-room" autocomplete="off" placeholder="1061"></label>
+      </div>
+      <p class="note" id="ed-bld-name"></p>
+      <label class="ed-field">Instructor <input id="ed-prof" list="prof-list" autocomplete="off"></label>
+      <label class="ed-check"><input type="checkbox" id="ed-off"> Leave this class out</label>
+      <p class="note warn hidden" id="ed-error" role="alert"></p>
+    </div>
+    <footer class="ed-foot">
+      <button type="submit" class="btn btn-gold" value="save">Save</button>
+      <button type="submit" class="btn btn-quiet" value="cancel" formnovalidate>Cancel</button>
+      <button type="button" class="linkbtn hidden" id="ed-undo">Back to the pasted version</button>
+    </footer>
+  </form>
+</dialog>
+<datalist id="bld-list"></datalist>
+<datalist id="prof-list"></datalist>
+
 <div id="error-toast" class="hidden" role="alert"></div>
 
 <!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
-<script src="js/config.local.js?v=15"></script>
-<script src="js/config.js?v=15"></script>
-<script src="js/buildings.js?v=15"></script>
-<script src="js/purdue-api.js?v=15"></script>
-<script src="js/parser.js?v=15"></script>
-<script src="js/calendar.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/config.local.js?v=16"></script>
+<script src="js/config.js?v=16"></script>
+<script src="js/buildings.js?v=16"></script>
+<script src="js/purdue-api.js?v=16"></script>
+<script src="js/parser.js?v=16"></script>
+<script src="js/calendar.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>appInit();</script>
 

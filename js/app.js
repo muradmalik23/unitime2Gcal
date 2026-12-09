@@ -2,7 +2,8 @@
 
 // ── State ─────────────────────────────────────────────────────────────────────
 let parsedEvents  = [];
-const excluded    = new Set();     // keys of classes the user clicked off (survive re-parse)
+const excluded    = new Set();     // ids of classes the user left out (survive re-parse)
+const edits       = new Map();     // id → { days, startTime, endTime, room, instructor } the user changed
 // From November on, people are pasting next spring's schedule.
 let currentYear   = new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0);
 let clientId      = window.CLIENT_ID;
@@ -24,7 +25,7 @@ const setHTML = (id, html) => { $(id).innerHTML = html; };
 const esc     = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const _key    = ev => `${ev.subject}|${ev.course}|${ev.crn}|${ev.days.join('')}|${ev.startTime}`;
-const _active = () => parsedEvents.filter(ev => !excluded.has(_key(ev)));
+const _active = () => parsedEvents.filter(ev => !excluded.has(ev.id));
 
 // ── Boot ──────────────────────────────────────────────────────────────────────
 // Called by index.html after all scripts have loaded
@@ -50,11 +51,9 @@ async function appInit() {
   $('signout-btn').addEventListener('click', _handleSignOut);
   $('week-body').addEventListener('click', e => {
     const b = e.target.closest('.block');
-    if (!b) return;
-    excluded.has(b.dataset.key) ? excluded.delete(b.dataset.key) : excluded.add(b.dataset.key);
-    _renderWeek(false);
-    _updateSummary();
+    if (b) _openEditor(b.dataset.key);
   });
+  _wireEditor();
 
   // Ensure CLIENT_ID is configured. Without it, only the .ics download is offered.
   if (!_hasClientId()) await _loadEnvClientId();
@@ -145,6 +144,9 @@ function _runParse() {
   hide('result');
 
   const { events, skipped } = text ? parseScheduleText(text, currentYear) : { events: [], skipped: 0 };
+  // An id is the section as pasted, so edits and left-out classes stick
+  // through a year change or a re-paste of the same schedule.
+  for (const ev of events) { ev.id = _key(ev); Object.assign(ev, edits.get(ev.id)); }
   parsedEvents = events;
 
   if (!text) {
@@ -252,7 +254,7 @@ function _renderWeek(animate) {
     flush();
 
     const blocks = placed.map(({ ev, lane, lanes }) => {
-      const key   = _key(ev);
+      const key   = ev.id;
       const off   = excluded.has(key);
       const top   = ((_mins(ev.startTime) - from * 60) / span) * 100;
       const h     = ((_mins(ev.endTime) - _mins(ev.startTime)) / span) * 100;
@@ -262,7 +264,8 @@ function _renderWeek(animate) {
       const bld   = cachedBuilding(ev.room?.split(' ')[0]);
       const info  = courseInfo?.[`${ev.subject} ${ev.course}`];
       const label = `${ev.subject} ${ev.course}${info ? ` ${info.title}` : ''} ${type}, ${DAY_LABEL[d]} ${time}${ev.room ? ', ' + ev.room : ''}. ` +
-                    (off ? 'Left out. Click to add it back.' : 'Click to leave it out.');
+                    (ev.instructor ? `${ev.instructor}. ` : '') +
+                    (off ? 'Left out. Click to edit or add it back.' : 'Click to edit or leave it out.');
       return `<button type="button" class="block hl-${hl(ev)}" data-key="${esc(key)}" aria-pressed="${off}"
         title="${esc(label + (bld ? '\n' + bld.name : ''))}" aria-label="${esc(label)}"
         style="top:${top}%;height:${h}%;left:${(lane / lanes) * 100}%;width:calc(${100 / lanes}% - 6px);--i:${order++}">
@@ -276,6 +279,141 @@ function _renderWeek(animate) {
   });
 
   setHTML('week-body', `<div class="hours">${hours.join('')}</div>` + cols.join(''));
+}
+
+// ── Class editor ─────────────────────────────────────────────────────────────
+let _editing = null;   // the event open in the editor
+let _edAsk   = 0;      // newest section lookup
+
+function _wireEditor() {
+  setHTML('bld-list', Object.entries(PURDUE_BUILDINGS)
+    .map(([code, b]) => `<option value="${esc(code)}">${esc(b.name)}</option>`).join(''));
+  setHTML('ed-days', 'MTWRFS'.split('').map(d =>
+    `<label><input type="checkbox" value="${d}"><span>${DAY_LABEL[d]}</span></label>`).join(''));
+
+  $('ed-bld').addEventListener('input', _showBuildingName);
+  $('ed-section').addEventListener('change', e => {
+    const sec = $('ed-section')._sections?.[e.target.value];
+    if (sec) _fillEditor(sec);
+  });
+  $('ed-undo').addEventListener('click', () => {
+    edits.delete(_editing.id);
+    $('editor').close('reset');
+    _runParse();
+  });
+  $('editor').addEventListener('close', () => {
+    if ($('editor').returnValue === 'save') _saveEditor();
+    _editing = null;
+  });
+  // Check before the dialog closes, so a bad time keeps it open.
+  $('ed-form').addEventListener('submit', e => {
+    if (e.submitter?.value !== 'save') return;
+    const msg = _editorProblem();
+    $('ed-error').textContent = msg;
+    $('ed-error').classList.toggle('hidden', !msg);
+    if (msg) e.preventDefault();
+  });
+}
+
+function _openEditor(id) {
+  const ev = parsedEvents.find(e => e.id === id);
+  if (!ev) return;
+  _editing = ev;
+  const type = TYPE_NAMES[ev.type] || ev.type || '';
+  const info = courseInfo?.[`${ev.subject} ${ev.course}`];
+  $('ed-title').textContent = `${ev.subject} ${ev.course} ${type}`.trim();
+  $('ed-sub').textContent   = [info?.title, ev.crn && `CRN ${ev.crn}`].filter(Boolean).join(', ');
+  _fillEditor(ev);
+  $('ed-off').checked = excluded.has(ev.id);
+  $('ed-error').classList.add('hidden');
+  $('ed-undo').classList.toggle('hidden', !edits.has(ev.id));
+  _loadSections(ev);
+  $('editor').returnValue = '';   // Esc keeps the last value in some browsers
+  $('editor').showModal();
+}
+
+function _fillEditor(v) {
+  $('ed-days').querySelectorAll('input').forEach(i => { i.checked = v.days.includes(i.value); });
+  $('ed-start').value = v.startTime;
+  $('ed-end').value   = v.endTime;
+  const [code, ...num] = (v.room || '').split(' ');
+  $('ed-bld').value  = code || '';
+  $('ed-room').value = num.join(' ');
+  $('ed-prof').value = v.instructor || '';
+  _showBuildingName();
+}
+
+function _showBuildingName() {
+  const b = cachedBuilding($('ed-bld').value.trim());
+  $('ed-bld-name').textContent = b ? b.name : '';
+}
+
+// Purdue's listing for this course: a picker that fills the whole form, and
+// instructor suggestions. The pasted CRN is picked when it's listed.
+async function _loadSections(ev) {
+  const sel = $('ed-section'), note = $('ed-section-note');
+  const ask = ++_edAsk;
+  sel.disabled = true;
+  setHTML('ed-section', '<option>Looking up sections</option>');
+  note.textContent = '';
+  const term = termStart && termCode(termStart);
+  const all  = term ? await fetchSections(ev.subject, ev.course, term) : [];
+  if (ask !== _edAsk || _editing !== ev) return;
+
+  const type = TYPE_NAMES[ev.type] || ev.type;
+  const same = all.filter(s => !type || s.type === type);
+  const list = (same.length ? same : all)
+    .sort((a, b) => a.days.join('').localeCompare(b.days.join('')) || a.startTime.localeCompare(b.startTime));
+  sel._sections = list;
+  setHTML('prof-list', [...new Set(all.flatMap(s => s.instructor.split(', ')).filter(Boolean))].sort()
+    .map(n => `<option value="${esc(n)}"></option>`).join(''));
+
+  if (!list.length) {
+    setHTML('ed-section', '<option>No listing found</option>');
+    note.textContent = 'Purdue.io has no sections for this course and term. You can still edit everything below.';
+    return;
+  }
+  const crn  = String(ev.crn || '').split('-')[0];
+  const mine = list.findIndex(s => s.crn === crn);
+  setHTML('ed-section', `<option value="">Pick a section (${list.length})</option>` + list.map((s, i) =>
+    `<option value="${i}"${i === mine ? ' selected' : ''}>${esc(
+      `${s.days.join('')} ${_to12(s.startTime)}–${_to12(s.endTime)}, ${s.room || 'room TBA'}${s.instructor ? ', ' + s.instructor : ''} (CRN ${s.crn})`)}</option>`).join(''));
+  sel.disabled = false;
+  if (mine >= 0) {
+    note.textContent = `Your CRN is listed${list[mine].instructor ? `, taught by ${list[mine].instructor}` : ''}.`;
+    if (!$('ed-prof').value && list[mine].instructor) $('ed-prof').value = list[mine].instructor;
+  }
+}
+
+function _editorValues() {
+  return {
+    days: [...$('ed-days').querySelectorAll('input:checked')].map(i => i.value),
+    startTime: $('ed-start').value,
+    endTime: $('ed-end').value,
+    room: [$('ed-bld').value.trim().toUpperCase(), $('ed-room').value.trim()].filter(Boolean).join(' '),
+    instructor: $('ed-prof').value.trim(),
+  };
+}
+
+function _editorProblem() {
+  const v = _editorValues();
+  if (!v.days.length) return 'Pick at least one day.';
+  if (!v.startTime || !v.endTime) return 'Set a start and end time.';
+  if (v.endTime <= v.startTime) return 'The class has to end after it starts.';
+  return '';
+}
+
+function _saveEditor() {
+  const ev = _editing, v = _editorValues();
+  const changed = Object.keys(v).some(k => String(v[k]) !== String(ev[k]));
+  if (changed) {
+    edits.set(ev.id, { ...edits.get(ev.id), ...v });
+    Object.assign(ev, v);
+  }
+  $('ed-off').checked ? excluded.add(ev.id) : excluded.delete(ev.id);
+  _renderWeek(false);
+  _updateSummary();
+  if (changed) prefetchBuildings([ev], () => _renderWeek(false));
 }
 
 // One-day stamps get a short name so they fit a single cell, even on a phone.
