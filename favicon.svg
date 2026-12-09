@@ -1,27 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <!-- Background -->
-  <rect width="100" height="100" rx="18" fill="#1D1D1D"/>
-  <!-- Calendar header bar -->
-  <rect x="10" y="28" width="80" height="20" fill="#CFB991"/>
-  <!-- Calendar body -->
-  <rect x="10" y="46" width="80" height="44" fill="#2A2928"/>
-  <!-- Bottom rounded corners on body -->
-  <rect x="10" y="76" width="80" height="14" rx="6" fill="#2A2928"/>
-  <!-- Left ring -->
-  <rect x="28" y="10" width="13" height="28" rx="6.5" fill="#CFB991"/>
-  <!-- Right ring -->
-  <rect x="59" y="10" width="13" height="28" rx="6.5" fill="#CFB991"/>
-  <!-- Day cells row 1 -->
-  <rect x="14" y="54" width="14" height="10" rx="3" fill="#CFB991"/>
-  <rect x="32" y="54" width="14" height="10" rx="3" fill="#6B5030"/>
-  <rect x="50" y="54" width="14" height="10" rx="3" fill="#6B5030"/>
-  <rect x="68" y="54" width="14" height="10" rx="3" fill="#6B5030"/>
-  <!-- Day cells row 2 -->
-  <rect x="14" y="68" width="14" height="10" rx="3" fill="#6B5030"/>
-  <rect x="32" y="68" width="14" height="10" rx="3" fill="#6B5030"/>
-  <rect x="50" y="68" width="14" height="10" rx="3" fill="#CFB991"/>
-  <rect x="68" y="68" width="14" height="10" rx="3" fill="#6B5030"/>
-  <!-- Day cells row 3 (partial) -->
-  <rect x="14" y="82" width="14" height="6" rx="3" fill="#6B5030"/>
-  <rect x="32" y="82" width="14" height="6" rx="3" fill="#6B5030"/>
+  <!-- BoilerCal: a week at a glance under a gold bar cut at 77°, like the masthead. -->
+  <rect width="100" height="100" rx="22" fill="#1B1B1B"/>
+  <path d="M27 14 H86 V32 H23 Z" fill="#D0BA92"/>
+  <rect x="14" y="14" width="10" height="18" rx="3" fill="#D0BA92"/>
+  <!-- three day columns, each with a class -->
+  <rect x="14" y="40" width="22" height="46" rx="5" fill="#2B3035"/>
+  <rect x="39" y="40" width="22" height="46" rx="5" fill="#2B3035"/>
+  <rect x="64" y="40" width="22" height="46" rx="5" fill="#2B3035"/>
+  <rect x="14" y="44" width="22" height="18" rx="5" fill="#C26A60"/>
+  <rect x="39" y="56" width="22" height="26" rx="5" fill="#8E7BC4"/>
+  <rect x="64" y="46" width="22" height="14" rx="5" fill="#5FA79C"/>
+  <rect x="64" y="66" width="22" height="16" rx="5" fill="#D0BA92"/>
 </svg>
