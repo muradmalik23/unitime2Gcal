@@ -1,9 +1,8 @@
-/* Purdue's palette and devices (purdue.edu/brand-studio): black and Boilermaker
-   Gold first, the supporting golds and grays for courses, a 77° diagonal color
-   block in the masthead, and outlined offset type on the big title.
-   Libre Franklin stands in for Acumin Pro (Purdue's own fallback is Franklin
-   Gothic); condensed Archivo stands in for United Sans on numbers only.
-   Gold text only ever sits on black: it fails contrast on white. */
+/* Dark slate and gold, after BoilerExams: a slate page, near-black bands,
+   Boilermaker Gold for headings and the main action, Rubik throughout, softly
+   rounded cards, and courses in a red-to-violet run like their course tiles.
+   Purdue's 77° diagonal block stays in the masthead. Condensed Archivo is for
+   numbers only. */
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -15,25 +14,30 @@
   --field:   #DDB945;
   --dust:    #EBD99F;
   --steel:   #555960;
-  --cool:    #6F727B;   /* Cool Gray: secondary text on white */
+  --cool:    #ADB5BD;   /* secondary text on slate */
   --railway: #9D9795;
   --steam:   #C4BFC0;
-  --rule:    #E3E0E0;   /* a light Steam for grid lines */
-  --ink:     #000;
-  --red:     #B5432F;   /* only for days off and left-out classes */
+  --rule:    rgb(250 250 250 / .10);   /* grid lines on dark */
+  --line:    rgb(250 250 250 / .22);   /* card and field borders */
+  --ink:     #FAFAFA;
+  --slate:   #343A40;   /* page */
+  --panel:   #2B3035;   /* cards, the week, fields */
+  --band:    #1B1B1B;   /* masthead, footer, table heads */
+  --red:     #FF7B66;   /* only for days off and left-out classes */
+  --radius:  8px;
   --gap: 24px;
-  --sans: 'Libre Franklin', 'Franklin Gothic Medium', Arial, sans-serif;
+  --sans: 'Rubik', system-ui, Arial, sans-serif;
   --num:  'Archivo', Impact, sans-serif;
 }
 
-html { background: #fff; }
+html { background: var(--slate); color-scheme: dark; }
 body {
   font-family: var(--sans);
   font-size: 15px;
   line-height: 1.5;
   color: var(--ink);
   min-height: 100vh;
-  background: #fff;
+  background: var(--slate);
 }
 
 .hidden { display: none !important; }
@@ -44,7 +48,7 @@ body {
   display: grid;
   grid-template-columns: auto 1fr;
   min-height: var(--h);
-  background: var(--black);
+  background: var(--band);
   color: #fff;
 }
 .mh-name {
@@ -54,7 +58,7 @@ body {
 .mh-kicker { font-size: 13px; color: var(--steam); }
 .mh-title {
   position: relative; z-index: 0;
-  font-weight: 900; font-style: italic;
+  font-weight: 700;
   font-size: 44px; line-height: 1; letter-spacing: -.01em;
   white-space: nowrap;
 }
@@ -113,31 +117,34 @@ body {
   width: 2px; background: var(--boiler);
 }
 .step { position: relative; padding-left: 58px; }
+.step h2 { color: var(--boiler); }
 .step h2 {
-  font-size: 20px; font-weight: 800; line-height: 40px; letter-spacing: -.005em;
+  font-size: 20px; font-weight: 700; line-height: 40px; letter-spacing: -.005em;
   margin-bottom: 6px;
 }
 .step .n {
   position: absolute; left: 0; top: 0;
   width: 40px; height: 40px;
   display: grid; place-items: center;
-  background: var(--black); color: var(--boiler);
-  font-family: var(--num); font-variation-settings: 'wdth' 62;
-  font-weight: 900; font-size: 26px; line-height: 1;
+  background: var(--boiler); color: var(--black);
+  border-radius: 50%;
+  font-family: var(--sans);
+  font-weight: 700; font-size: 20px; line-height: 1;
 }
 .note { font-size: 13px; color: var(--cool); margin-top: 6px; max-width: 60ch; }
 .note.warn { color: var(--red); }
 
 select, textarea {
   font: inherit; color: var(--ink);
-  background: #fff;
-  border: 1.5px solid var(--black);
-  border-radius: 0;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   width: 100%;
 }
+select:focus, textarea:focus, .ed-field input:focus, .ed-field select:focus { border-color: var(--boiler); outline: none; }
 select { width: auto; min-width: 120px; padding: 7px 10px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
 textarea { padding: 10px 12px; font-size: 13px; line-height: 1.45; resize: vertical; }
-textarea::placeholder { color: var(--railway); }
+textarea::placeholder { color: #6C757D; }
 
 .howto { margin-top: 8px; font-size: 13px; }
 .howto summary { cursor: pointer; width: fit-content; font-weight: 600; text-decoration: underline; text-decoration-color: var(--boiler); text-decoration-thickness: 2px; text-underline-offset: 3px; }
@@ -147,42 +154,44 @@ textarea::placeholder { color: var(--railway); }
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .btn {
   font: inherit; font-weight: 700; font-size: 14px;
-  padding: 11px 18px; border-radius: 0; cursor: pointer;
-  border: 2px solid var(--black);
+  padding: 10px 18px; border-radius: var(--radius); cursor: pointer;
+  border: 1px solid transparent;
 }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .btn-gold { background: var(--boiler); color: var(--black); }
-.btn-gold:not(:disabled):hover { background: var(--field); }
-.btn-ink  { background: var(--black); color: #fff; }
-.btn-ink:not(:disabled):hover { background: var(--steel); border-color: var(--steel); }
-.btn-quiet { background: transparent; color: var(--black); font-weight: 700; padding: 6px 10px; font-size: 13px; }
+.btn-gold:not(:disabled):hover { background: var(--dust); }
+.btn-ink  { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn-ink:not(:disabled):hover { border-color: var(--boiler); color: var(--boiler); }
+.btn-quiet { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 700; padding: 6px 10px; font-size: 13px; }
 .btn:not(:disabled):active { transform: translateY(1px); }
 
-:focus-visible { outline: 3px solid var(--aged); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--boiler); outline-offset: 2px; }
 
-.progress .track { height: 8px; border: 1.5px solid var(--black); margin-top: 14px; }
+.progress .track { height: 8px; border-radius: 4px; overflow: hidden; background: var(--panel); margin-top: 14px; }
 #progress-fill { height: 100%; width: 0; background: var(--boiler); transition: width .3s; }
-.result { margin-top: 14px; padding: 12px 14px; border-left: 6px solid var(--boiler); background: #F7F1E1; }
+.result { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line); border-left: 6px solid var(--boiler); border-radius: var(--radius); background: var(--panel); }
 .result #done-message { font-weight: 700; }
 #done-details { font-size: 13px; color: var(--red); }
 #done-details ul { padding-left: 18px; }
-.result a { display: inline-block; margin-top: 6px; color: var(--black); font-weight: 700; text-decoration-color: var(--aged); text-underline-offset: 3px; }
+.result a { display: inline-block; margin-top: 6px; color: var(--boiler); font-weight: 700; text-underline-offset: 3px; }
 
 /* ── The week ────────────────────────────────────────────────────────────── */
 .sheet { min-width: 0; position: sticky; top: var(--gap); }   /* the week stays in view while you work down the steps */
 .week {
   position: relative;
-  border: 2px solid var(--black);
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
   --hour: 60px;
   --gutter: 64px;
 }
 .week-head {
   display: grid; grid-template-columns: var(--gutter) repeat(var(--days, 5), 1fr);
-  background: var(--black); color: var(--boiler);
+  background: var(--band); color: var(--boiler);
 }
 .week-head div {
-  padding: 9px 10px; font-weight: 800; font-size: 14px;
+  padding: 9px 10px; font-weight: 700; font-size: 14px;
   border-left: 1px solid #262626;
 }
 .week-head div:first-child { border-left: 0; }
@@ -209,28 +218,29 @@ textarea::placeholder { color: var(--railway); }
   margin: 0 3px;
   padding: 5px 7px;
   text-align: left;
-  font: inherit; color: var(--fg, #000);
+  font: inherit; color: var(--fg, #fff);
   background: rgb(var(--hl));
-  border: 0; border-left: 5px solid rgb(var(--hl-edge));
-  border-radius: 0;
+  border: 0; border-left: 4px solid rgb(var(--hl-edge));
+  border-radius: 6px;
   overflow: hidden;
   cursor: pointer;
   --hl: 207 185 145; --hl-edge: 142 111 62;
 }
-.block:hover { box-shadow: inset 0 0 0 2px rgb(var(--hl-edge)); }
-/* Course colors from Purdue's supporting palette. The class names are kept
-   from the highlighter version so app.js doesn't change. */
-.hl-yellow   { --hl: 207 185 145; --hl-edge: 142 111 62; }                /* Boilermaker Gold, Aged edge */
-.hl-pink     { --hl: 0 0 0;       --hl-edge: 218 170 0;  --fg: #CFB991; } /* Black, Rush edge, gold type */
-.hl-blue     { --hl: 196 191 192; --hl-edge: 85 89 96; }                  /* Steam, Steel edge */
-.hl-orange   { --hl: 218 170 0;   --hl-edge: 0 0 0; }                     /* Rush, black edge */
-.hl-lavender { --hl: 235 217 159; --hl-edge: 221 185 69; }                /* Dust, Field edge */
-.hl-lime     { --hl: 85 89 96;    --hl-edge: 0 0 0;      --fg: #fff; }    /* Steel, white type */
-.block b { display: block; font-size: 13px; font-weight: 800; line-height: 1.15; }
+.block:hover { box-shadow: inset 0 0 0 2px rgb(255 255 255 / .55); }
+/* Course colors run red through violet to teal like BoilerExams' course tiles, white type on
+   each. The class names are kept from the highlighter version so app.js
+   doesn't change. */
+.hl-yellow   { --hl: 166 22 22;  --hl-edge: 208 186 146; }
+.hl-pink     { --hl: 158 20 108; --hl-edge: 208 186 146; }
+.hl-blue     { --hl: 96 44 160;  --hl-edge: 208 186 146; }
+.hl-orange   { --hl: 30 86 166;  --hl-edge: 208 186 146; }
+.hl-lavender { --hl: 12 108 116; --hl-edge: 208 186 146; }
+.hl-lime     { --hl: 160 78 14;  --hl-edge: 208 186 146; }
+.block b { display: block; font-size: 13px; font-weight: 700; line-height: 1.15; }
 .block span { display: block; font-size: 11.5px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 .block[aria-pressed="true"] {
-  background: #fff;
-  border: 1.5px dashed var(--red); border-left-width: 5px;
+  background: var(--panel);
+  border: 1.5px dashed var(--red); border-left-width: 4px;
   color: var(--red);
 }
 .block[aria-pressed="true"] b { text-decoration: line-through; }
@@ -253,32 +263,32 @@ textarea::placeholder { color: var(--railway); }
   display: grid; grid-template-columns: 14px auto 1fr auto; align-items: baseline; gap: 8px;
   font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--rule);
 }
-.legend .sw { width: 14px; height: 14px; align-self: center; background: rgb(var(--hl)); border-left: 4px solid rgb(var(--hl-edge)); }
-.legend b { font-weight: 800; white-space: nowrap; }
+.legend .sw { width: 14px; height: 14px; align-self: center; background: rgb(var(--hl)); border-radius: 4px; }
+.legend b { font-weight: 700; white-space: nowrap; }
 .legend .ttl { color: var(--cool); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.legend .cr { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legend .cr { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .legend li.off { opacity: .45; }
 .legend li.off b { text-decoration: line-through; }
 .bc-link {
   display: inline-block; margin-top: 16px;
-  padding: 11px 18px; border: 2px solid var(--black);
-  background: var(--black); color: var(--boiler);
+  padding: 10px 18px; border: 1px solid var(--boiler); border-radius: var(--radius);
+  background: transparent; color: var(--boiler);
   font-weight: 700; font-size: 14px; text-decoration: none;
 }
-.bc-link:hover { background: var(--steel); border-color: var(--steel); color: #fff; }
+.bc-link:hover { background: var(--boiler); color: var(--black); }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */
 .foot {
   margin-top: calc(var(--gap) * 2);
   padding: 22px calc(var(--gap) * 2) 26px;
-  background: var(--black); color: var(--steam);
+  background: var(--band); color: var(--cool);
   font-size: 13px;
-  border-top: 6px solid var(--boiler);
+  border-top: 4px solid var(--boiler);
 }
 .foot p { max-width: 90ch; }
 .foot a { color: var(--boiler); }
 .boilerup {
-  font-weight: 900; font-style: italic; font-size: 26px; line-height: 1.1;
+  font-weight: 700; font-size: 26px; line-height: 1.1;
   color: var(--boiler); margin-bottom: 6px;
 }
 
@@ -286,26 +296,28 @@ textarea::placeholder { color: var(--railway); }
 .termcal {
   display: grid;
   grid-template-columns: 26px repeat(5, 1fr);
-  border: 2px solid var(--black);
-  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--panel);
   font-variant-numeric: tabular-nums;
 }
-.termcal > span:first-child { background: var(--black); }
-.tc-dow { font-size: 12px; font-weight: 800; padding: 5px 6px; background: var(--black); color: var(--boiler); border-left: 1px solid #262626; }
-.tc-wk { font-size: 11px; color: var(--cool); display: flex; justify-content: center; padding-top: 7px; border-top: 1px solid var(--rule); background: #FAF8F3; }
+.termcal > span:first-child { background: var(--band); }
+.tc-dow { font-size: 12px; font-weight: 700; padding: 5px 6px; background: var(--band); color: var(--boiler); border-left: 1px solid #262626; }
+.tc-wk { font-size: 11px; color: var(--cool); display: flex; justify-content: center; padding-top: 7px; border-top: 1px solid var(--rule); background: rgb(0 0 0 / .18); }
 .tc-day {
   font: inherit; font-size: 12px; color: var(--ink); text-align: left;
   display: flex; align-items: flex-start; padding: 6px 6px 0; background: transparent; cursor: pointer;
   border: 0; border-top: 1px solid var(--rule); border-left: 1px solid var(--rule);
 }
-.tc-wk + .tc-day { border-left-color: var(--steam); }
-.tc-day:not(:disabled):hover { background: rgb(181 67 47 / .10); }
-.tc-day:disabled { color: #BDB8B8; cursor: default; }
-.tc-day.month { font-weight: 800; }
+.tc-wk + .tc-day { border-left-color: var(--line); }
+.tc-day:not(:disabled):hover { background: rgb(255 123 102 / .12); }
+.tc-day:disabled { color: #5C636A; cursor: default; }
+.tc-day.month { font-weight: 700; color: var(--boiler); }
 .tc-blank { cursor: default; }
 .tc-day.off {
   color: var(--red);
-  background: repeating-linear-gradient(135deg, rgb(181 67 47 / .14) 0 2px, transparent 2px 6px);
+  background: repeating-linear-gradient(135deg, rgb(255 123 102 / .18) 0 2px, transparent 2px 6px);
 }
 /* The rubber stamp over a run of days off. */
 .tc-stamp {
@@ -316,11 +328,11 @@ textarea::placeholder { color: var(--railway); }
   font-family: var(--num); font-variation-settings: 'wdth' 100;
   font-size: 12px; font-weight: 800; line-height: 18px; letter-spacing: .02em;
   color: var(--red);
-  background: rgb(255 255 255 / .92);
+  background: rgb(27 27 27 / .92);
   border: 2px solid var(--red); border-radius: 3px;
   transform: rotate(-3deg);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  box-shadow: inset 0 0 0 1px #fff, inset 0 0 0 2px rgb(181 67 47 / .5);
+  box-shadow: inset 0 0 0 1px var(--band), inset 0 0 0 2px rgb(255 123 102 / .5);
 }
 .tc-stamp.one { padding: 0 5px; font-size: 11px; transform: rotate(-6deg); }
 .linkbtn {
@@ -332,22 +344,23 @@ textarea::placeholder { color: var(--railway); }
 #editor {
   margin: auto; padding: 0; border: 0;
   width: min(520px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
-  background: #fff; color: var(--ink);
-  border-top: 6px solid var(--boiler);
-  box-shadow: 0 18px 50px rgb(0 0 0 / .35);
+  background: var(--slate); color: var(--ink);
+  border-top: 4px solid var(--boiler); border-radius: var(--radius);
+  box-shadow: 0 18px 50px rgb(0 0 0 / .5);
 }
 #editor::backdrop { background: rgb(0 0 0 / .55); }
-.ed-head { background: var(--black); color: #fff; padding: 16px 22px 14px; }
-.ed-head h2 { font-size: 22px; font-weight: 900; font-style: italic; line-height: 1.15; }
-.ed-head p { font-size: 13px; color: var(--steam); margin-top: 2px; }
+.ed-head { background: var(--band); color: #fff; padding: 16px 22px 14px; }
+.ed-head h2 { font-size: 22px; font-weight: 700; line-height: 1.15; }
+.ed-head p { font-size: 13px; color: var(--cool); margin-top: 2px; }
 .ed-body { padding: 18px 22px 6px; display: grid; gap: 12px; }
 .ed-field { display: grid; gap: 4px; font-size: 13px; font-weight: 700; }
 .ed-field input, .ed-field select {
   font: inherit; font-weight: 400; font-size: 15px; color: var(--ink);
   width: 100%; min-width: 0; padding: 8px 10px;
-  background: #fff; border: 1.5px solid var(--black); border-radius: 0;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  color-scheme: dark;
 }
-.ed-field select:disabled { color: var(--cool); border-color: var(--steam); }
+.ed-field select:disabled { color: #6C757D; }
 .ed-body .note { margin-top: -6px; }
 .ed-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ed-days { border: 0; }
@@ -358,10 +371,10 @@ textarea::placeholder { color: var(--railway); }
 #ed-days span {
   display: inline-block; min-width: 50px; padding: 7px 10px; text-align: center;
   font-size: 13px; font-weight: 700;
-  border: 1.5px solid var(--black); background: #fff;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--panel);
 }
-#ed-days input:checked + span { background: var(--black); color: var(--boiler); }
-#ed-days input:focus-visible + span { outline: 3px solid var(--aged); outline-offset: 2px; }
+#ed-days input:checked + span { background: var(--boiler); border-color: var(--boiler); color: var(--black); }
+#ed-days input:focus-visible + span { outline: 3px solid var(--boiler); outline-offset: 2px; }
 .ed-check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .ed-check input { width: 18px; height: 18px; accent-color: var(--red); }
 .ed-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 22px 20px; }
@@ -372,8 +385,8 @@ textarea::placeholder { color: var(--railway); }
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
   max-width: min(520px, calc(100vw - 32px));
   padding: 12px 16px;
-  background: var(--black); color: #fff;
-  border-left: 5px solid var(--red);
+  background: var(--band); color: #fff;
+  border-left: 5px solid var(--red); border-radius: var(--radius);
   font-size: 14px;
   z-index: 10;
 }
