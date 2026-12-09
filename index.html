@@ -4,49 +4,51 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Purdue Class Scheduler</title>
-  <meta name="description" content="Paste your myPurdue class schedule and add every section to Google Calendar, Outlook, or Apple Calendar, recurring, with breaks skipped and building addresses." />
-  <meta name="theme-color" content="#EEF2E6" />
+  <meta name="description" content="Paste your UniTime class schedule and add every section to Google Calendar, Outlook, or Apple Calendar, recurring, with breaks skipped and building addresses." />
+  <meta name="theme-color" content="#000000" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="favicon.svg" />
   <meta property="og:type"        content="website" />
   <meta property="og:title"       content="Purdue Class Scheduler" />
-  <meta property="og:description" content="Paste your myPurdue schedule and add every class to your calendar in seconds." />
+  <meta property="og:description" content="Paste your UniTime schedule and add every class to your calendar in seconds." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&display=swap" />
-  <link rel="stylesheet" href="css/styles.css?v=14" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..100,700..900&family=Libre+Franklin:ital,wght@0,400..900;1,700..900&display=swap" />
+  <link rel="stylesheet" href="css/styles.css?v=15" />
 </head>
 <body>
 
-<!-- Title block, like the header strip on an engineering computation pad. Each cell is live data. -->
-<header class="titleblock">
-  <div class="tb-cell tb-name">
-    <span class="tb-key">Purdue</span>
-    <span class="tb-title">Class Scheduler</span>
+<!-- Black masthead with a gold 77° swipe, after Purdue's color-blocking device. Each stat is live data. -->
+<header class="masthead">
+  <div class="mh-name">
+    <span class="mh-kicker">For Purdue students</span>
+    <span class="mh-title" data-text="Class Scheduler">Class Scheduler</span>
   </div>
-  <div class="tb-cell">
-    <span class="tb-key">Term</span>
-    <span class="tb-val" id="tb-term">Not read yet</span>
-  </div>
-  <div class="tb-cell">
-    <span class="tb-key">Classes</span>
-    <span class="tb-val" id="tb-count">0</span>
-  </div>
-  <div class="tb-cell">
-    <span class="tb-key">Credits</span>
-    <span class="tb-val" id="tb-credits">0</span>
-  </div>
-  <div class="tb-cell">
-    <span class="tb-key">First week</span>
-    <span class="tb-val" id="tb-start">None</span>
-  </div>
-  <div class="tb-cell tb-auth">
-    <span id="auth-loading" class="tb-key">Loading Google sign-in</span>
-    <button id="signin-btn" class="btn btn-ink hidden">Sign in with Google</button>
-    <div id="user-info" class="hidden">
-      <span id="user-display" class="tb-key"></span>
-      <button id="signout-btn" class="btn btn-quiet">Sign out</button>
+  <div class="mh-stats">
+    <div class="tb-cell">
+      <span class="tb-key">Term</span>
+      <span class="tb-val" id="tb-term">Not read yet</span>
+    </div>
+    <div class="tb-cell">
+      <span class="tb-key">Classes</span>
+      <span class="tb-val" id="tb-count">0</span>
+    </div>
+    <div class="tb-cell">
+      <span class="tb-key">Credits</span>
+      <span class="tb-val" id="tb-credits">0</span>
+    </div>
+    <div class="tb-cell">
+      <span class="tb-key">First week</span>
+      <span class="tb-val" id="tb-start">None</span>
+    </div>
+    <div class="tb-cell tb-auth">
+      <span id="auth-loading" class="tb-key">Loading Google sign-in</span>
+      <button id="signin-btn" class="btn btn-ink hidden">Sign in with Google</button>
+      <div id="user-info" class="hidden">
+        <span id="user-display" class="tb-key"></span>
+        <button id="signout-btn" class="btn btn-quiet">Sign out</button>
+      </div>
     </div>
   </div>
 </header>
@@ -65,10 +67,10 @@
       <li class="step">
         <h2><span class="n">2</span>Paste your schedule</h2>
         <textarea id="schedule-textarea" rows="7" spellcheck="false"
-                  placeholder="Paste the table from myPurdue here"></textarea>
+                  placeholder="Paste the table from UniTime here"></textarea>
         <p id="parse-status" class="note" aria-live="polite">Your week fills in as soon as you paste.</p>
         <details class="howto">
-          <summary>How to copy it from myPurdue</summary>
+          <summary>How to copy it from UniTime</summary>
           <p>Open your class schedule in list view. Click the first row of the table, Shift+click the last row, then press Ctrl+C (⌘C on Mac).</p>
         </details>
       </li>
@@ -129,13 +131,13 @@
 <div id="error-toast" class="hidden" role="alert"></div>
 
 <!-- ponytail: ?v= bumped by hand on edit. Build-hash it if that ever gets old. -->
-<script src="js/config.local.js?v=14"></script>
-<script src="js/config.js?v=14"></script>
-<script src="js/buildings.js?v=14"></script>
-<script src="js/purdue-api.js?v=14"></script>
-<script src="js/parser.js?v=14"></script>
-<script src="js/calendar.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/config.local.js?v=15"></script>
+<script src="js/config.js?v=15"></script>
+<script src="js/buildings.js?v=15"></script>
+<script src="js/purdue-api.js?v=15"></script>
+<script src="js/parser.js?v=15"></script>
+<script src="js/calendar.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 <script src="https://accounts.google.com/gsi/client"></script>
 <script>appInit();</script>
 

@@ -77,7 +77,7 @@ function parseScheduleText(text, year) {
     const startStr   = raw('start');
     const endStr     = raw('end');
     const dateStr    = raw('date');
-    // myPurdue's copy-paste wraps the Room cell onto its own line, so it's
+    // UniTime's copy-paste wraps the Room cell onto its own line, so it's
     // usually blank here; fall back to the plain-English summary line
     // ("SUBJ CRSE Type CRN-Sec: Day(s) from H MM AM to H MM PM ROOM") below it.
     const room       = raw('room') || findRoomFromSummary(dataLines, i, crn);
@@ -105,7 +105,7 @@ function parseScheduleText(text, year) {
   return { events, skipped };
 }
 
-// Looks ahead for the plain-English summary line myPurdue prints per section
+// Looks ahead for the plain-English summary line UniTime prints per section
 // and pulls the room off the end of it, keyed by CRN-Section.
 function findRoomFromSummary(dataLines, startIdx, crn) {
   if (!crn) return '';

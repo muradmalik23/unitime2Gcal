@@ -33,7 +33,7 @@ for (const [a, b, want] of published) {
   assert.deepStrictEqual(got, want.sort(), `term starting ${a}`);
 }
 
-// Spring 2027 MWF lecture, parsed from a myPurdue-style paste.
+// Spring 2027 MWF lecture, parsed from a UniTime-style paste.
 const paste = 'Subject\tCourse\tType\tCRN-Section\tDays\tStart\tEnd\tDate\tRoom\n' +
               'ME\t20000\tLEC\t12345-001\tMWF\t9:30a\t10:20a\t01/11 - 05/01\tWALC 1055';
 const [ev] = api.parseScheduleText(paste, 2027).events;

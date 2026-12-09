@@ -1,7 +1,7 @@
 Purdue Class Schedule → Your Calendar
 =====================================
 
-A small client-side tool that turns a myPurdue (UniTime) class schedule into recurring calendar events. It adds them straight to Google Calendar, or gives you an `.ics` file for Outlook, Apple Calendar, or any other calendar app. I built it because I needed a quick way to get my schedule out of myPurdue and into my own calendar.
+A small client-side tool that turns a Purdue UniTime class schedule into recurring calendar events. It adds them straight to Google Calendar, or gives you an `.ics` file for Outlook, Apple Calendar, or any other calendar app. I built it because I needed a quick way to get my schedule out of UniTime and into my own calendar.
 
 What it does
 ------------
@@ -36,8 +36,8 @@ Quick start
 
 Opening `index.html` directly (`file://`) won't work. Google sign-in needs `http://localhost`.
 
-Copying your schedule from myPurdue
------------------------------------
+Copying your schedule from UniTime
+----------------------------------
 Open your Class Schedule in list view. Click the first row of the table, Shift+click the last row, and press Ctrl+C (⌘C on Mac). Then paste into the box with Ctrl+V.
 
 Outlook, Apple Calendar, and others
